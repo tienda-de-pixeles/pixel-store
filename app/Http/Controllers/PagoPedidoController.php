@@ -24,7 +24,7 @@ use Illuminate\View\View;
  *   verdad. `EntornoPagos` impide que este modo arranque en producción.
  * - `modo = produccion` → crea el checkout de la pasarela configurada (PagosYa
  *   con QR o Stripe con tarjeta), guarda el `checkout_id` como pago `Pendiente`
- *   y redirige. El pedido se acredita recién cuando llega el webhook firmado
+ *   y muestra el QR o redirige. El pedido se acredita recién cuando llega el webhook firmado
  *   (`PagoWebhookController` o `StripeWebhookController`).
  * - `retorno` / `cancelado` son las URLs a las que el comprador vuelve: solo
  *   consultan el estado del checkout y lo muestran. Volver del checkout no
@@ -103,9 +103,9 @@ class PagoPedidoController extends Controller
      * El pedido sigue `Pendiente` a propósito. El proveedor y el método los
      * informa la pasarela: QR para PagosYa, Tarjeta para Stripe.
      *
-     * Si la pasarela no devuelve `checkout_url` (sandbox de PagosYa) se muestra
-     * el QR en la propia tienda; el comprador vuelve a consultar el estado con la
-     * ruta de retorno, que es la misma que usa el checkout hospedado.
+     * Si la pasarela devuelve QR se muestra en la propia tienda, aunque también
+     * traiga `checkout_url`; el comprador vuelve a consultar el estado con la
+     * ruta de retorno. Solo se redirige al proveedor cuando no hay QR.
      */
     private function iniciarCheckout(Venta $venta, string $token, PasarelaPago $pasarela): View|RedirectResponse
     {
@@ -131,7 +131,10 @@ class PagoPedidoController extends Controller
             ]
         );
 
-        if ($checkout['checkout_url'] === '') {
+        // Con QR se paga dentro de la tienda: el comprador no sale del catálogo y
+        // no depende de que el proveedor mantenga una página externa. Solo se
+        // redirige cuando la pasarela no trae QR (Stripe, por ejemplo).
+        if ($checkout['qr'] !== null || $checkout['checkout_url'] === '') {
             return view('catalogo.pago-qr', [
                 'venta' => $venta->fresh(['detalles.producto', 'cliente']),
                 'token' => $token,

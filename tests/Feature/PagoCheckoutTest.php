@@ -142,6 +142,41 @@ class PagoCheckoutTest extends TestCase
             ->assertSee($imagen, false);
     }
 
+    public function test_en_produccion_con_qr_se_paga_dentro_de_la_tienda(): void
+    {
+        config(['pagos.pagosya.ambiente' => 'produccion']);
+
+        $imagen = 'data:image/png;base64,iVBORw0KGgo=';
+
+        Http::fake([
+            self::URL_PROD => Http::response([
+                'checkout_id' => 'chk_prod_qr',
+                'checkout_url' => 'https://checkout.pagosya.test/chk_prod_qr',
+                'status_url' => 'https://api.pagosya.test/functions/v1/get-checkout-status',
+                'status' => 'pending',
+                'qr' => ['data_url' => $imagen],
+            ], 201),
+        ]);
+
+        $venta = $this->crearPedido();
+
+        // Aunque el proveedor ofrezca su página, el comprador paga sin salir del catálogo.
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee($imagen, false)
+            ->assertSee('Ya pagué, consultar estado')
+            ->assertDontSee('No pudimos iniciar el pago');
+
+        $this->assertDatabaseHas('pagos', [
+            'venta_id' => $venta->id,
+            'estado' => 'Pendiente',
+            'referencia' => 'chk_prod_qr',
+            'proveedor' => 'pagosya',
+        ]);
+
+        $this->assertSame('Pendiente', $venta->fresh()->estado);
+    }
+
     public function test_un_checkout_sin_url_ni_qr_no_se_acepta(): void
     {
         Http::fake([

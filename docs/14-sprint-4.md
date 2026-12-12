@@ -62,7 +62,9 @@ despliegues siguen funcionando.
    con `PAGOSYA_AMBIENTE`, `PAGOSYA_API_KEY` y `PAGOSYA_WEBHOOK_SECRET`) y el
    webhook `checkout.completed` con firma HMAC-SHA256 e idempotencia por
    `pago_eventos` (T02 y T44). El checkout lo crea `PagosYaService` y
-   `pedido.pagar` redirige a `checkout_url`; el webhook exige que el **monto y la
+   `pedido.pagar` muestra el QR dentro de la tienda (`catalogo/pago-qr`), aunque
+   el proveedor también devuelva `checkout_url`; solo redirige cuando la pasarela
+   no trae QR. El webhook exige que el **monto y la
    moneda** del evento coincidan con el pedido antes de acreditar. La consulta de
    estado (`PagosYaService::consultarEstado`, T03) cubre el caso en que el
    webhook no llega: devuelve el estado del checkout con su monto y moneda, y

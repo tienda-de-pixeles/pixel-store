@@ -30,7 +30,8 @@ de test con credenciales reales no entre por accidente.
 |---|---|---|---|
 | `APP_KEY` | Cifrado de sesión y cookies | Sí | Cada instalación nueva (`key:generate`); al rotar se invalidan las sesiones |
 | `DB_PASSWORD` | Acceso a PostgreSQL | Sí | 180 días o ante salida de una persona con acceso |
-| `PAGOSYA_API_KEY` | Crear checkouts y consultar estado | Sí | Según el proveedor; inmediata si se filtró |
+| `PAGOSYA_API_KEY` (sandbox) | Crear checkouts de prueba (`sk_test_…`) | Sí | Del proveedor; inmediata si se filtró |
+| `PAGOSYA_API_KEY` (producción) | Crear checkouts y consultar estado (`pk_live_…`) | Sí, cuando exista | Del proveedor; inmediata si se filtró |
 | `PAGOSYA_WEBHOOK_SECRET` | Firma HMAC del webhook | Sí | Igual que la API key; **debe rotarse junto con la API key** |
 | `RESEND_API_KEY` | Envío de correos por la API de Resend | Sí | 365 días o ante sospecha; revocar en el panel de Resend |
 | `SIN_API_KEY` | Facturación electrónica (sin proveedor aún) | Sí, cuando exista | Al contratar el SIN |
@@ -41,6 +42,49 @@ Variables **no secretas** que también viven en `.env`: `APP_URL`,
 `APP_TIMEZONE`, `APP_CURRENCY`, `PUNTOS_*`, `COTIZACION_VALIDEZ_DIAS`,
 `BACKUP_*`, `PAGOS_MODO`, `PAGOS_PROVEEDOR`, `PAGOSYA_AMBIENTE`, `SIN_NIT`,
 `SIN_RAZON_SOCIAL`, `WHATSAPP_ENABLED`.
+
+### 2.1 · Una sola variable, dos formatos
+
+`PAGOSYA_API_KEY` no es una clave única: el proveedor emite una por ambiente y
+cada una abre funciones distintas. La misma variable guarda la que corresponda al
+ambiente configurado en `PAGOSYA_AMBIENTE`.
+
+| Ambiente | Formato | Endpoint de creación | ¿Consulta estado? |
+|---|---|---|---|
+| `sandbox` | `sk_test_…` | `POST …/sandbox-create-checkout` | **No**: el endpoint de estado, que es solo de producción, responde `401` |
+| `produccion` | `pk_live_…` | `POST …/create-external-checkout` | **Sí**: `GET …/get-checkout-status` y el `status_url` del checkout, siempre desde el backend |
+
+**Las dos no se mezclan.** El proveedor lo confirmó por escrito el 2026-12-09
+(`docs/19` §7.3):
+
+- Una `sk_test_…` crea checkouts ficticios y no habilita la consulta de estado.
+- Una `pk_live_…` no puede consultar un `checkout_id` creado en el sandbox: para
+  el endpoint, ese identificador no existe.
+- La aprobación del sandbox **no** emite la clave de producción. Son trámites
+  distintos.
+- Un `400 Invalid checkout_id` no dice nada sobre la clave: el endpoint valida el
+  formato del identificador antes de autenticar.
+
+Por eso `PAGOSYA_AMBIENTE` y el formato de la clave tienen que coincidir. Si se
+cruzan, el checkout falla con `401` y el usuario ve el mensaje genérico de
+pasarela. Al rotar, cambiar **las dos** (`PAGOSYA_API_KEY` y
+`PAGOSYA_WEBHOOK_SECRET`), no una sola.
+
+### 2.2 · Estado del alta de la cuenta (2026-12-09)
+
+Según la respuesta del proveedor, en la cuenta vinculada al correo de la
+solicitud faltan:
+
+- [ ] Habilitar una modalidad **Checkout**.
+- [ ] **Validación bancaria**.
+- [ ] Emitir la **API key de producción** (`pk_live_…`).
+- [ ] Configurar el **webhook** de Checkout.
+- [ ] Coordinar la prueba controlada de **Bs 0,10 o Bs 1** (QR, pago, consulta de
+  estado y evento firmado).
+
+Mientras falte cualquiera de los cuatro primeros, la configuración válida es
+`PAGOS_MODO=simulado` con `PAGOSYA_AMBIENTE=sandbox` y una clave `sk_test_…`. No
+hay fecha para el cobro real.
 
 ## 3. Procedimiento de rotación (sin tiempo muerto)
 
@@ -86,4 +130,5 @@ deje de estar en el repositorio.
 
 - [ ] Mover `DB_PASSWORD` de `phpunit.xml` a `.env.testing` y sacarla del XML.
 - [ ] Definir la cadencia de rotación con el dueño (hoy es una propuesta).
-- [ ] Rotar `PAGOSYA_*` cuando el proveedor habilite producción (G9).
+- [ ] Rotar `PAGOSYA_*` cuando el proveedor habilite producción (G9): pasar a una
+  `pk_live_…` y a su `PAGOSYA_WEBHOOK_SECRET` de producción a la vez.

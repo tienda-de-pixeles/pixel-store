@@ -18,14 +18,14 @@ Sistema de autorización basado en Spatie Laravel-Permission.
 
 ## 🔑 Permisos por módulo
 
-**75 permisos** en total, agrupados por módulo. La matriz se extrae de
+**67 permisos** en total, agrupados por módulo. La matriz se extrae de
 `database/seeders/RoleSeeder.php`, que es la fuente de verdad.
 
 > ℹ️ Esta matriz se verificó contra la BD (`Role::with('permissions')`) al
-> cerrar HU-1.1 y de nuevo el **2026-12-06**, después de correr `RoleSeeder` con
-> los permisos de tarifas de envío y cupones: 75 permisos, con Admin 75,
-> Vendedor 17, Cajero 7, Inventario 33 y Cliente 2. Las filas marcadas con —
-> significan que el rol **no** tiene ese permiso.
+> cerrar HU-1.1 y de nuevo el **2026-12-12**, después de retirar los permisos de
+> tarifas de envío y cupones: 67 permisos, con Admin 67, Vendedor 17, Cajero 7,
+> Inventario 33 y Cliente 2. Las filas marcadas con — significan que el rol
+> **no** tiene ese permiso.
 
 ### Inventario / Catálogo
 
@@ -101,22 +101,6 @@ Sistema de autorización basado en Spatie Laravel-Permission.
 | `ver pedidos` | ✅ | ✅ | — | — | — |
 | `confirmar pedidos` | ✅ | ✅ | — | — | — |
 | `cancelar pedidos` | ✅ | — | — | — | — |
-
-### Envío y cupones
-
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver tarifas` | ✅ | — | — | — | — |
-| `crear tarifas` | ✅ | — | — | — | — |
-| `editar tarifas` | ✅ | — | — | — | — |
-| `eliminar tarifas` | ✅ | — | — | — | — |
-| `ver cupones` | ✅ | — | — | — | — |
-| `crear cupones` | ✅ | — | — | — | — |
-| `editar cupones` | ✅ | — | — | — | — |
-| `eliminar cupones` | ✅ | — | — | — | — |
-
-> Tarifas de envío y cupones los administra solo el Admin (`T45` y `T46`);
-> el resto de los roles los ve aplicados en el checkout, no en el panel.
 
 ### Administración
 

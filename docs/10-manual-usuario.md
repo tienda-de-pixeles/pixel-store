@@ -1,7 +1,7 @@
 # 10 — Manual de usuario — Pixel Store
 
 **Versión**: 1.1 · **Fecha**: 2026-12-06
-**Alcance**: Punto de Venta (POS), catálogo público, pedidos web (pago en línea, cupones, envío y comprobante), inventario, comprobantes, devoluciones y cierre de caja.
+**Alcance**: Punto de Venta (POS), catálogo público, pedidos web (pago en línea y comprobante), inventario, comprobantes, devoluciones y cierre de caja.
 **Audiencia**: vendedores, cajeros, encargados de inventario y administradores de Pixel Store.
 
 > **Nota de numeración**: este archivo comparte el prefijo `10` con
@@ -29,11 +29,9 @@ producción depende de T01 y T40
 7. [Cierre de caja](#7-cierre-de-caja)
 8. [Catálogo público](#8-catálogo-público)
 9. [Mi pedido y comprobante de pago](#9-mi-pedido-y-comprobante-de-pago)
-10. [Cupones](#10-cupones)
-11. [Tarifas de envío](#11-tarifas-de-envío)
-12. [Inventario](#12-inventario)
-13. [Problemas frecuentes](#13-problemas-frecuentes)
-14. [Lo que este manual no cubre](#14-lo-que-este-manual-no-cubre)
+10. [Inventario](#10-inventario)
+11. [Problemas frecuentes](#11-problemas-frecuentes)
+12. [Lo que este manual no cubre](#12-lo-que-este-manual-no-cubre)
 
 ---
 
@@ -129,7 +127,7 @@ El dashboard resume el estado del negocio en cuatro indicadores y dos bloques:
 
 El dashboard se calcula al abrir la página. Para seguimiento continuo del
 inventario, usar `/admin/inventario`, que refresca sus indicadores cada 30 s
-(ver §12).
+(ver §10).
 
 ---
 
@@ -265,7 +263,7 @@ reintenta por un corte de red, la venta no se duplica.
 | **Serie no disponible** | La serie fue vendida o reservada | Elegir otra serie |
 | **Pago insuficiente** | La suma de pagos no cubre el total | Agregar o corregir un pago |
 | **Descuento requiere autorización** | Supera el máximo del rol | Bajar el descuento o pedir autorización |
-| **Este producto no tiene series disponibles** | No hay series cargadas para ese producto | Cargarlas en **Números de Serie** (§12.4) |
+| **Este producto no tiene series disponibles** | No hay series cargadas para ese producto | Cargarlas en **Números de Serie** (§10.4) |
 | **Confirmar venta** deshabilitado | Falta pago o falta serie | Revisar los avisos bajo el botón |
 
 ---
@@ -421,23 +419,15 @@ favorito (corazón) y:
 1. **Carrito** (barra superior) abre el panel lateral con líneas, cantidades,
    **Quitar**, **Subtotal** e **Ir a pagar**.
 2. En **Finalizar compra** se completan **Nombre completo**, **NIT / CI**,
-   **Teléfono**, **Correo electrónico** y, si se tiene uno, el **Cupón de
-   descuento (opcional)** con el botón **Aplicar**.
-3. **¿Cómo querés recibir el pedido?**: **Retiro en tienda** (*Sin costo de
-   envío.*) o **Delivery**, que muestra el costo y, si corresponde, *gratis desde
-   Bs …*. Con delivery se habilita la **Dirección de entrega**. Si no hay tarifa
-   configurada, la opción dice *No disponible por ahora: escribinos para
-   coordinar.* y el servidor rechaza el delivery igual.
-4. El resumen muestra **Subtotal**, **Descuento por cupón** (solo si hay uno
-   aplicado), **Envío** (con la marca *(delivery)* cuando corresponde) y
-   **Total**. El total definitivo se recalcula en el servidor al confirmar: un
-   cupón nunca deja el total en negativo ni supera el descuento autorizado al
-   rol.
-5. **Confirmar pedido** abre la página **Pedido #N recibido**: *Reservamos el stock
-   y dejamos el pedido en estado Pendiente. Te contactamos al … para coordinar la
-   entrega y el pago.* El pedido queda como venta **Pendiente**, **reserva stock**
+   **Teléfono**, **Correo electrónico** y, si se quiere, la **Dirección
+   (opcional)**.
+3. El resumen muestra el **Total**. El monto definitivo se recalcula en el
+   servidor al confirmar, con los precios de la base.
+4. **Confirmar pedido** abre la página **Pedido #N recibido**: *Reservamos el stock
+   y dejamos el pedido en estado Pendiente. Te contactamos al … para coordinar el
+   retiro y el pago.* El pedido queda como venta **Pendiente**, **reserva stock**
    y aparece en **Pedidos web**.
-6. Para pagar, el comprador entra a **Mi pedido** con el número y el código de 48
+5. Para pagar, el comprador entra a **Mi pedido** con el número y el código de 48
    caracteres: puede **Pagar mi pedido** en línea, **Subir comprobante** de una
    transferencia o **Cancelar pedido** (§9).
 
@@ -499,82 +489,7 @@ El archivo queda en el disco privado del servidor: se descarga solo desde
 
 ---
 
-## 10. Cupones
-
-**Entrada**: sidebar → **Cupones** (`/admin/cupones`), grupo **Catálogo**.
-**Permiso**: `ver cupones`; crear, editar y eliminar tienen el suyo y hoy son solo
-de Admin ([`04`](04-roles-permisos.md)).
-
-### 10.1 Listado
-
-Columnas **Código**, **Descuento**, **Condiciones** (*Desde Bs …* o —), **Usos**
-(`usados / máximo`, con `∞` si no tiene límite), **Vigencia**, **Estado** y
-**Acciones**.
-
-| Estado | Significado |
-|---|---|
-| **Vigente** (verde) | Activo, dentro de fechas y con usos disponibles |
-| **Agotado** (rojo) | Llegó a sus usos máximos |
-| **Inactivo** (gris) | Desactivado o fuera de la vigencia |
-
-Filtros: **Buscar** (por código) y **Estado** (**Todos**, **Activos**,
-**Inactivos**, **Agotados**). El botón **Filtrar** aplica.
-
-### 10.2 Crear o editar
-
-**Nuevo cupón** → formulario con:
-
-| Campo | Detalle |
-|---|---|
-| **Código** | Se guarda en mayúsculas; es el que escribe el comprador |
-| **Tipo** | **Porcentaje** o **Monto fijo** |
-| **Valor** | Porcentaje sobre el subtotal (máximo 100) o monto en bolivianos |
-| **Compra mínima (Bs)** | Opcional |
-| **Usos máximos** | Vacío = sin límite |
-| **Vigente desde** / **Vigente hasta** | Opcionales |
-| **Activo** | Marcado por defecto |
-
-**Guardar cupón** crea el cupón; **Editar** reabre el mismo formulario y
-**Eliminar** pide confirmación. El uso se descuenta dentro de la transacción de la
-venta: si la venta falla, el cupón no se consume.
-
----
-
-## 11. Tarifas de envío
-
-**Entrada**: sidebar → **Tarifas de envío** (`/admin/tarifas-envio`).
-**Permiso**: `ver tarifas`, hoy solo de Admin.
-
-### 11.1 Listado
-
-Columnas **Tarifa**, **Tipo**, **Monto**, **Condición** (*Gratis desde Bs …* o
-*Zona: …*), **Estado** (**Activa** / **Inactiva**) y **Acciones** (**Editar**,
-**Eliminar** con confirmación).
-
-Si no hay ninguna cargada: *No hay tarifas configuradas. El checkout bloqueará el
-delivery hasta que cargues una.*
-
-### 11.2 Crear o editar
-
-| Campo | Detalle |
-|---|---|
-| **Nombre** | Cómo se identifica la tarifa en el listado |
-| **Tipo** | **Fija** (un monto para todo delivery), **Por zona** (monto por zona) o **Gratis desde monto** |
-| **Monto (Bs)** | Costo del envío |
-| **Zona** | Solo con tipo *Por zona* |
-| **Envío gratis desde (Bs)** | Solo con tipo *Gratis desde monto* |
-| **Activa** | Marcada por defecto |
-
-**Guardar tarifa** aplica el cambio al checkout.
-
-**Cómo se elige el costo**: el retiro en tienda siempre cuesta 0. Para delivery se
-usa la tarifa **por zona** que coincida con la dirección; si no hay, la **fija**;
-si tampoco, la de **gratis desde monto**. Sin ninguna tarifa activa, el checkout
-bloquea el delivery con un mensaje al comprador en vez de cobrar 0 por error.
-
----
-
-## 12. Inventario
+## 10. Inventario
 
 **Entrada**: sidebar → **Inventario** (`/admin/inventario`).
 
@@ -582,7 +497,7 @@ bloquea el delivery con un mensaje al comprador en vez de cobrar 0 por error.
 > Admin e Inventario entran; Vendedor, Cajero y Cliente reciben **403** y el
 > intento queda auditado.
 
-### 12.1 Indicadores
+### 10.1 Indicadores
 
 Los cuatro indicadores (**Productos totales**, **Stock bajo**, **Agotados**,
 **Valor del inventario**) se refrescan **cada 30 segundos sin recargar** mientras
@@ -593,13 +508,13 @@ pestaña), el número se actualiza solo.
 > de productos críticos no se refrescan solas: se actualizan al recargar. Es una
 > decisión documentada, no un fallo.
 
-### 12.2 Stock por categoría y por ubicación
+### 10.2 Stock por categoría y por ubicación
 
 - **Stock por categoría**: barras con la suma de unidades por categoría.
 - **Resumen por ubicación**: total por tienda/almacén y su tipo. Si no hay
   ubicaciones con stock, muestra *No hay ubicaciones con stock registrado.*
 
-### 12.3 Productos críticos
+### 10.3 Productos críticos
 
 Tabla con **Producto**, **SKU**, **Categoría**, **Stock** (badge rojo), **Umbral** y
 **Reponer**, que abre la edición del producto. Cuando todo está sano:
@@ -612,7 +527,7 @@ Para cambiar la cantidad:
   cantidad. Útil para mover unidades entre tienda y almacén sin perder
   trazabilidad.
 
-### 12.4 Números de serie
+### 10.4 Números de serie
 
 **Entrada**: sidebar → **Números de Serie** (`/admin/series`).
 
@@ -632,7 +547,7 @@ Para cambiar la cantidad:
 La **Garantía** es la fecha hasta la que el cliente tiene cobertura y se ve en la
 columna correspondiente de esta lista.
 
-### 12.5 Alertas de stock
+### 10.5 Alertas de stock
 
 **Entrada**: campana de la cabecera o sidebar → **Alertas**.
 
@@ -644,7 +559,7 @@ columna correspondiente de esta lista.
 
 ---
 
-## 13. Problemas frecuentes
+## 11. Problemas frecuentes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
@@ -658,14 +573,12 @@ columna correspondiente de esta lista.
 | **Agotado** en la ficha pero hay stock en el panel | Diferencia entre stock publicado y reservas | Verificar stock y umbral del producto |
 | La factura dice **simulación** | No hay proveedor SIN contratado | Es el comportamiento esperado ([`17`](17-alcance-externo.md)) |
 | **Modo simulación** al pagar en línea | `PAGOS_MODO` no está en `produccion` | Es el comportamiento esperado en pruebas; con la pasarela en producción redirige a PagosYa |
-| **Delivery** dice *No disponible por ahora* | No hay tarifa de envío activa | Cargarla en **Tarifas de envío** (§11) |
-| El cupón no aplica | Código inactivo, vencido, agotado o bajo la compra mínima | Revisarlo en **Cupones** (§10) |
 | El comprobante quedó **Rechazado** | El motivo se ve en **Mi pedido** | Subir uno nuevo: reemplaza al anterior |
 | No encuentro el seguimiento del pedido | Falta el número o el código de 48 caracteres | Abrir los enlaces del correo de confirmación |
 
 ---
 
-## 14. Lo que este manual no cubre
+## 12. Lo que este manual no cubre
 
 - **Facturación fiscal real** (SIN/CUCU): bloqueada por credenciales del proveedor;
   hoy la pantalla advierte el modo simulación.

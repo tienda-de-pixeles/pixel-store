@@ -118,12 +118,13 @@ existe para que el dump no se cargue dos veces; lo hace `tests/TestCase.php`.
 | `cache`, `cache_locks` | Cache |
 | `jobs`, `job_batches`, `failed_jobs` | Colas |
 
-> Estos grupos suman **47 tablas** (las que crea el dump). Al 2026-12-06 la
-> base tiene **60**: se agregan 10 por migraciones posteriores
+> Estos grupos suman **47 tablas** (las que crea el dump). Al 2026-12-12 la
+> base tiene **58**: se agregan 8 por migraciones posteriores
 > (`cierre_caja_pagos`, `favoritos`, `ingresos`, `orden_compra_recepcion`,
 > `orden_compra_recepcion_items`, `password_histories`, más las del Sprint 3:
-> `pago_eventos` T02, `comprobantes_pago` T06, `cupones` T33 y `tarifas_envio`
-> T45) y 3 de Telescope.
+> `pago_eventos` T02 y `comprobantes_pago` T06) y 3 de Telescope. Las tablas
+> `cupones` y `tarifas_envio` se retiraron el 2026-12-12 (migración
+> `2026_12_12_000001_drop_cupones_y_envio`).
 
 ---
 

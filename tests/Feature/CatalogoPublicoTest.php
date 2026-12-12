@@ -96,7 +96,7 @@ class CatalogoPublicoTest extends TestCase
         $response = $this->get(route('catalogo.checkout'));
 
         $response->assertOk();
-        $response->assertSee('Datos de entrega');
+        $response->assertSee('Datos del comprador');
         $response->assertSee('name="nit_ci"', false);
     }
 

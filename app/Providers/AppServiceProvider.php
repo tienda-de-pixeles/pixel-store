@@ -12,24 +12,20 @@ use App\Listeners\LogSuccessfulLogout;
 use App\Models\AlertaStock;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
-use App\Models\Cupon;
 use App\Models\NumeroSerie;
 use App\Models\OrdenCompra;
 use App\Models\Producto;
 use App\Models\Proveedor;
-use App\Models\TarifaEnvio;
 use App\Models\Ubicacion;
 use App\Models\User;
 use App\Observers\UserObserver;
 use App\Policies\AlertaStockPolicy;
 use App\Policies\ClientePolicy;
 use App\Policies\CotizacionPolicy;
-use App\Policies\CuponPolicy;
 use App\Policies\NumeroSeriePolicy;
 use App\Policies\OrdenCompraPolicy;
 use App\Policies\ProductoPolicy;
 use App\Policies\ProveedorPolicy;
-use App\Policies\TarifaEnvioPolicy;
 use App\Policies\UbicacionPolicy;
 use App\Policies\UserPolicy;
 use App\Services\FavoritoService;
@@ -103,8 +99,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(OrdenCompra::class, OrdenCompraPolicy::class);
         Gate::policy(Cotizacion::class, CotizacionPolicy::class);
         Gate::policy(NumeroSerie::class, NumeroSeriePolicy::class);
-        Gate::policy(TarifaEnvio::class, TarifaEnvioPolicy::class);
-        Gate::policy(Cupon::class, CuponPolicy::class);
 
         // Auditoría de cambios CRUD sobre usuarios (tarea 1.1.15)
         User::observe(UserObserver::class);

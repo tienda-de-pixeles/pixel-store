@@ -58,7 +58,7 @@ class PagoAprobado extends Mailable implements ShouldQueue
     {
         // El worker rehidrata la venta desde la base: las relaciones que usa el
         // comprobante se cargan acá, no en el proceso que encoló el correo.
-        $this->venta->loadMissing(['cliente', 'detalles.producto', 'pagos', 'cupon']);
+        $this->venta->loadMissing(['cliente', 'detalles.producto', 'pagos']);
 
         try {
             $pdf = Pdf::loadView('catalogo.recibo-pago', [

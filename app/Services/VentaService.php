@@ -45,8 +45,6 @@ class VentaService
         private readonly InventoryService $inventario,
         private readonly DescuentoService $descuento,
         private readonly NotificacionPedidoService $notificaciones,
-        private readonly EnvioService $envios,
-        private readonly CuponService $cupones,
     ) {}
 
     /**
@@ -323,11 +321,11 @@ class VentaService
     /**
      * Crea un pedido del catálogo público en estado `Pendiente` (origen web).
      *
-     * No exige pago al crearse: el cobro llega después, en línea o al entregar, así
+     * No exige pago al crearse: el cobro llega después, en línea o al retirar, así
      * que no se crea Pago ni Ingreso. La reserva de stock sí es inmediata, para no
      * vender dos veces la misma unidad; los precios y el total salen de la base,
-     * nunca del cliente. El canal web no aplica descuento por rol (T46): el cupón
-     * es el único descuento; el POS aplica descuento por rol y no acepta cupón.
+     * nunca del cliente. El canal web no aplica descuento por rol: el total es el
+     * subtotal del catálogo.
      *
      * @param  array<int, array{producto_id:int, cantidad?:int}>  $items
      * @param  array{nombre:string, nit_ci:string, telefono:string, email:string, direccion?:string}  $cliente
@@ -340,8 +338,6 @@ class VentaService
         array $items,
         array $cliente,
         string $operacionId,
-        string $tipoEntrega = EnvioService::RETIRO,
-        ?string $cuponCodigo = null,
         array $utm = []
     ): Venta {
         if ($items === []) {
@@ -365,7 +361,7 @@ class VentaService
         }
 
         try {
-            return DB::transaction(function () use ($items, $cliente, $operacionId, $tipoEntrega, $cuponCodigo, $utm) {
+            return DB::transaction(function () use ($items, $cliente, $operacionId, $utm) {
                 $productos = $this->bloquearProductos($items);
                 $cantidades = $this->cantidadesPorProducto($items);
 
@@ -382,25 +378,7 @@ class VentaService
 
                 $subtotal = $this->calcularTotal($items, $productos);
 
-                // T35: el cupón se valida y aplica sobre el subtotal; el uso se
-                // consume dentro de esta misma transacción.
-                $cupon = null;
-                $descuentoCupon = 0.0;
-
-                if ($cuponCodigo !== null && trim($cuponCodigo) !== '') {
-                    $calculado = $this->cupones->calcular($cuponCodigo, $subtotal);
-                    $cupon = $calculado['cupon'];
-                    $descuentoCupon = $calculado['descuento'];
-                }
-
-                // T20: el envío se suma al total con la tarifa vigente; retiro
-                // en tienda siempre es 0. Un delivery sin tarifa se rechaza acá.
-                $costoEnvio = $this->envios->costo(
-                    $tipoEntrega,
-                    $cliente['direccion'] ?? null,
-                    $subtotal
-                );
-                $total = round($subtotal - $descuentoCupon + $costoEnvio, 2);
+                $total = $subtotal;
 
                 $comprador = $this->resolverCliente($cliente);
 
@@ -410,16 +388,10 @@ class VentaService
                     'user_id' => auth()->id(),
                     'cliente_id' => $comprador?->id,
                     'total' => $total,
-                    'descuento' => $descuentoCupon,
-                    'descuento_porcentaje' => $subtotal > 0
-                        ? round($descuentoCupon / $subtotal * 100, 2)
-                        : 0,
-                    'cupon_id' => $cupon?->id,
-                    'descuento_cupon' => $descuentoCupon,
+                    'descuento' => 0,
+                    'descuento_porcentaje' => 0,
                     'estado' => 'Pendiente',
                     'origen' => 'web',
-                    'tipo_entrega' => $tipoEntrega,
-                    'costo_envio' => $costoEnvio,
                     // 48 caracteres: única credencial del correo de confirmación.
                     'token_confirmacion' => bin2hex(random_bytes(24)),
                     // HU-S3-07: atribución del pedido web.
@@ -440,11 +412,6 @@ class VentaService
                         'precio_unitario' => $producto->precio_unitario,
                         'precio_costo' => $producto->costo ?? null,
                     ]);
-                }
-
-                if ($cupon !== null) {
-                    // Solo se gasta el uso si la venta se persistió.
-                    $this->cupones->consumir($cupon);
                 }
 
                 // Reserva: se descuenta después de persistir la venta para que

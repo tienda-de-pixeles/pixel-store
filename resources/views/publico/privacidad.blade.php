@@ -40,7 +40,7 @@
                         </li>
                         <li class="flex gap-3">
                             <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>
-                            <span><span class="text-on-surface">Datos de la compra:</span> productos, cantidades, montos, cupones aplicados, método de pago y la referencia del proveedor de cobro.</span>
+                            <span><span class="text-on-surface">Datos de la compra:</span> productos, cantidades, montos, método de pago y la referencia del proveedor de cobro.</span>
                         </li>
                         <li class="flex gap-3">
                             <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>

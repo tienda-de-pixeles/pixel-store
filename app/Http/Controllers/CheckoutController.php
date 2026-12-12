@@ -9,8 +9,6 @@ use App\Exceptions\StockInsuficienteException;
 use App\Http\Requests\CheckoutRequest;
 use App\Mail\PedidoConfirmacion;
 use App\Models\Venta;
-use App\Services\CuponService;
-use App\Services\EnvioService;
 use App\Services\NotificacionPedidoService;
 use App\Services\VentaService;
 use Illuminate\Http\JsonResponse;
@@ -34,12 +32,9 @@ class CheckoutController extends Controller
         private readonly NotificacionPedidoService $notificaciones,
     ) {}
 
-    public function index(EnvioService $envios): View
+    public function index(): View
     {
-        // El checkout muestra el costo del delivery antes de confirmar (T21).
-        return view('catalogo.checkout', [
-            'envio' => $envios->cotizacionParaCheckout(),
-        ]);
+        return view('catalogo.checkout');
     }
 
     /**
@@ -71,8 +66,6 @@ class CheckoutController extends Controller
                     'direccion' => $datos['direccion'] ?? null,
                 ],
                 $operacionId !== '' ? $operacionId : (string) Str::uuid(),
-                $datos['tipo_entrega'],
-                $datos['cupon'] ?? null,
                 $utm
             );
         } catch (StockInsuficienteException $e) {
@@ -87,8 +80,8 @@ class CheckoutController extends Controller
 
             return back()->withInput()->with('error', $e->getMessage());
         } catch (DomainException $e) {
-            // Delivery sin tarifa configurada, por ejemplo: 422 con el mensaje
-            // que ya está escrito para el comprador.
+            // Regla de negocio del servicio: 422 con el mensaje que ya está
+            // escrito para el comprador.
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => $e->getUserMessage(),
@@ -119,34 +112,6 @@ class CheckoutController extends Controller
         }
 
         return redirect()->to($destino);
-    }
-
-    /**
-     * Vista previa del cupón (T34): el descuento real se recalcula al crear el
-     * pedido, con el subtotal del servidor.
-     */
-    public function validarCupon(Request $request, CuponService $cupones): JsonResponse
-    {
-        $datos = $request->validate([
-            'codigo' => ['required', 'string', 'max:40'],
-            'subtotal' => ['required', 'numeric', 'min:0'],
-        ], [
-            'codigo.required' => 'Ingresá el código del cupón.',
-            'codigo.max' => 'El código del cupón no puede superar 40 caracteres.',
-            'subtotal.numeric' => 'No pudimos calcular el descuento. Volvé a intentarlo.',
-        ]);
-
-        try {
-            $calculado = $cupones->calcular($datos['codigo'], (float) $datos['subtotal']);
-        } catch (DomainException $e) {
-            return response()->json(['message' => $e->getUserMessage()], 422);
-        }
-
-        return response()->json([
-            'codigo' => $calculado['cupon']->codigo,
-            'descuento' => (float) $calculado['descuento'],
-            'mensaje' => 'Cupón '.$calculado['cupon']->codigo.' aplicado.',
-        ]);
     }
 
     /**

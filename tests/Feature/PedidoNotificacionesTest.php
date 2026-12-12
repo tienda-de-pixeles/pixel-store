@@ -219,7 +219,6 @@ class PedidoNotificacionesTest extends TestCase
             'telefono' => '71234567',
             'email' => 'ana@example.com',
             'direccion' => 'Av. Siempre Viva 742',
-            'tipo_entrega' => 'retiro',
             'operacion_id' => (string) Str::uuid(),
         ];
     }

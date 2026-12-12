@@ -239,10 +239,6 @@ class VentaServiceTest extends TestCase
 
         $this->assertSame('90.00', $venta->total);
 
-        // T46: el POS aplica el descuento por rol, nunca un cupón.
-        $venta->refresh();
-        $this->assertNull($venta->cupon_id);
-        $this->assertSame('0.00', $venta->descuento_cupon);
         $this->assertDatabaseCount('ventas', 1);
     }
 

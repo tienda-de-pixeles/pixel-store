@@ -35,7 +35,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon $updated_at
  * @property-read Cliente|null $cliente
  * @property-read User|null $vendedor
- * @property-read Cupon|null $cupon
  * @property-read Collection<int, DetalleVenta> $detalles
  * @property-read Collection<int, Pago> $pagos
  * @property-read Collection<int, ComprobantePago> $comprobantes
@@ -52,7 +51,6 @@ class Venta extends Model
         'descuento', 'descuento_porcentaje', 'autorizado_por',
         'puntos_canjeados', 'estado', 'origen', 'cotizacion_id',
         'token_confirmacion', 'confirmado_en', 'recordatorio_enviado_en',
-        'tipo_entrega', 'costo_envio', 'cupon_id', 'descuento_cupon',
         // HU-S3-07: atribución del pedido web.
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
     ];
@@ -65,8 +63,6 @@ class Venta extends Model
         'puntos_canjeados' => 'integer',
         'confirmado_en' => 'datetime',
         'recordatorio_enviado_en' => 'datetime',
-        'costo_envio' => 'decimal:2',
-        'descuento_cupon' => 'decimal:2',
     ];
 
     /**
@@ -75,14 +71,6 @@ class Venta extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
-    }
-
-    /**
-     * @return BelongsTo<Cupon, $this>
-     */
-    public function cupon(): BelongsTo
-    {
-        return $this->belongsTo(Cupon::class);
     }
 
     /**

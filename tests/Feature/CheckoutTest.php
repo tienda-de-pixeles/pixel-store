@@ -21,7 +21,7 @@ class CheckoutTest extends TestCase
         $response = $this->get(route('catalogo.checkout'));
 
         $response->assertOk();
-        $response->assertSee('Datos de entrega');
+        $response->assertSee('Datos del comprador');
         $response->assertSee('Resumen del pedido');
 
         // El resumen se arma en el cliente desde localStorage: se pinea el wiring.

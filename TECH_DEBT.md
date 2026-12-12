@@ -244,15 +244,17 @@ existen.
       la entrega con costo de envío (`EnvioService`, `tarifas_envio`, CRUD de
       7 rutas y tarifa fija de Bs 15), y se retiró al ajustar el alcance del
       Sprint 3 a caja y pago único. La migración
-      `2026_12_12_000001_drop_cupones_y_envio` borra la tabla, las columnas
-      `ventas.tipo_entrega` y `ventas.costo_envio`, y los permisos de tarifas.
-      El checkout quedó con retiro en tienda y sin costo de envío.
+      `2026_12_12_000001_drop_cupones_y_envio` borra la tabla y los permisos de
+      tarifas. Las columnas `ventas.tipo_entrega` y `ventas.costo_envio` se
+      conservan como histórico. El checkout quedó con retiro en tienda y sin
+      costo de envío.
 - [x] **T33–T36 / T46 (2026-12-05) — descartado el 2026-12-12**: se implementaron
       los cupones del catálogo (tabla `cupones`, `CuponService`, vista previa en
       `POST /catalogo/checkout/cupon` y CRUD de 7 rutas) y se retiraron junto con
-      el costo de envío. La misma migración borra la tabla, las columnas
-      `ventas.cupon_id` y `ventas.descuento_cupon`, y los permisos de cupones.
-      Ningún pedido web aplica descuento: el total es el subtotal.
+      el costo de envío. La misma migración borra la tabla, la columna
+      `ventas.cupon_id` (con su clave foránea) y los permisos de cupones;
+      `ventas.descuento_cupon` se conserva como histórico. Ningún pedido web
+      aplica descuento: el total es el subtotal.
 - [x] **T37 (2026-12-05)**: inventario de secretos en
       `docs/21-inventario-secretos.md` (qué protege cada variable, dónde vive,
       rotación y procedimiento sin tiempo muerto), `.env.example` alineado con

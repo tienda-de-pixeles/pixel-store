@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Retiro de entrega con costo de envío y de cupones (2026-12-12).
  *
- * El Sprint 3 quedó con caja y pago único. Se borran las dos tablas, las
- * columnas que agregaban en `ventas` y los permisos de Spatie. Las ventas
- * históricas conservan su total: el descuento por cupón y el costo de envío
- * ya estaban sumados ahí.
+ * El Sprint 3 quedó con caja y pago único. Se borran las dos tablas de
+ * configuración y los permisos, y en `ventas` solo se quita `cupon_id`: las
+ * columnas `tipo_entrega`, `costo_envio` y `descuento_cupon` se conservan
+ * porque describen pedidos ya registrados y su total no se toca.
  */
 return new class extends Migration
 {
@@ -23,14 +23,6 @@ return new class extends Migration
             Schema::table('ventas', function (Blueprint $table) {
                 $table->dropConstrainedForeignId('cupon_id');
             });
-        }
-
-        foreach (['descuento_cupon', 'costo_envio', 'tipo_entrega'] as $columna) {
-            if (Schema::hasColumn('ventas', $columna)) {
-                Schema::table('ventas', function (Blueprint $table) use ($columna) {
-                    $table->dropColumn($columna);
-                });
-            }
         }
 
         Schema::dropIfExists('cupones');
@@ -74,29 +66,14 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasColumn('ventas', 'tipo_entrega')) {
-            Schema::table('ventas', function (Blueprint $table) {
-                $table->string('tipo_entrega', 20)->default('retiro');
-            });
-        }
-
-        if (! Schema::hasColumn('ventas', 'costo_envio')) {
-            Schema::table('ventas', function (Blueprint $table) {
-                $table->decimal('costo_envio', 10, 2)->default(0);
-            });
-        }
-
+        // `tipo_entrega`, `costo_envio` y `descuento_cupon` nunca se borraron.
         if (! Schema::hasColumn('ventas', 'cupon_id')) {
             Schema::table('ventas', function (Blueprint $table) {
                 $table->foreignId('cupon_id')->nullable()->constrained('cupones')->nullOnDelete();
             });
         }
 
-        if (! Schema::hasColumn('ventas', 'descuento_cupon')) {
-            Schema::table('ventas', function (Blueprint $table) {
-                $table->decimal('descuento_cupon', 10, 2)->default(0);
-            });
-        }
+        $this->recrearPermisos();
     }
 
     /**
@@ -109,12 +86,7 @@ return new class extends Migration
             return;
         }
 
-        $ids = DB::table('permissions')
-            ->whereIn('name', [
-                'ver cupones', 'crear cupones', 'editar cupones', 'eliminar cupones',
-                'ver tarifas', 'crear tarifas', 'editar tarifas', 'eliminar tarifas',
-            ])
-            ->pluck('id');
+        $ids = DB::table('permissions')->whereIn('name', $this->permisos())->pluck('id');
 
         if ($ids->isEmpty()) {
             return;
@@ -129,5 +101,54 @@ return new class extends Migration
         }
 
         DB::table('permissions')->whereIn('id', $ids)->delete();
+    }
+
+    /**
+     * El rollback devuelve el panel al estado anterior: permisos creados y
+     * asignados al Admin, que es como los deja `RoleSeeder`.
+     */
+    private function recrearPermisos(): void
+    {
+        if (! Schema::hasTable('permissions')) {
+            return;
+        }
+
+        $adminId = Schema::hasTable('roles')
+            ? DB::table('roles')->where('name', 'Admin')->where('guard_name', 'web')->value('id')
+            : null;
+
+        foreach ($this->permisos() as $nombre) {
+            $id = DB::table('permissions')
+                ->where('name', $nombre)
+                ->where('guard_name', 'web')
+                ->value('id');
+
+            if ($id === null) {
+                $id = DB::table('permissions')->insertGetId([
+                    'name' => $nombre,
+                    'guard_name' => 'web',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            if ($adminId !== null && Schema::hasTable('role_has_permissions')) {
+                DB::table('role_has_permissions')->insertOrIgnore([
+                    'permission_id' => $id,
+                    'role_id' => $adminId,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function permisos(): array
+    {
+        return [
+            'ver cupones', 'crear cupones', 'editar cupones', 'eliminar cupones',
+            'ver tarifas', 'crear tarifas', 'editar tarifas', 'eliminar tarifas',
+        ];
     }
 };

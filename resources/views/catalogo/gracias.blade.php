@@ -68,24 +68,6 @@
                 @endforeach
             </tbody>
             <tfoot class="bg-surface-container-low">
-                @if ((float) $venta->descuento_cupon > 0)
-                    <tr>
-                        <th colspan="3" class="px-4 py-2 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">
-                            Descuento{{ $venta->cupon ? ' ('.$venta->cupon->codigo.')' : '' }}
-                        </th>
-                        <th class="px-4 py-2 text-right tabular-nums text-emerald-400">
-                            − {{ \App\Support\Dinero::formatear((float) $venta->descuento_cupon) }}
-                        </th>
-                    </tr>
-                @endif
-                @if ((float) $venta->costo_envio > 0)
-                    <tr>
-                        <th colspan="3" class="px-4 py-2 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Envío (delivery)</th>
-                        <th class="px-4 py-2 text-right tabular-nums text-on-surface-variant">
-                            {{ \App\Support\Dinero::formatear((float) $venta->costo_envio) }}
-                        </th>
-                    </tr>
-                @endif
                 <tr>
                     <th colspan="3" class="px-4 py-3.5 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Total</th>
                     <th class="px-4 py-3.5 text-right font-label-md text-label-md tabular-nums text-on-surface">
@@ -98,7 +80,7 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="rounded-obsidian-xl border border-outline-variant/30 bg-surface-container-lowest/60 p-5 backdrop-blur-xl">
-            <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Entrega</p>
+            <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Comprador</p>
             <p class="mt-1.5 font-body-md text-body-md text-on-surface">{{ $venta->cliente?->nombre ?? 'Sin nombre registrado' }}</p>
             @if ($venta->cliente?->nit_ci)
                 <p class="font-body-sm text-body-sm text-on-surface-variant">NIT/CI {{ $venta->cliente->nit_ci }}</p>
@@ -113,7 +95,7 @@
             <p class="mt-1.5 font-body-md text-body-md text-on-surface">{{ $venta->estado }}</p>
             <p class="font-body-sm text-body-sm text-on-surface-variant">
                 Pedido web del {{ $venta->fecha?->format('d/m/Y H:i') }} ·
-                {{ $venta->tipo_entrega === 'delivery' ? 'delivery' : 'retiro en tienda' }} · pago en línea, por transferencia o al entregar
+                retiro en tienda · pago en línea o por transferencia
             </p>
         </div>
     </div>

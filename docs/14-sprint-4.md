@@ -71,7 +71,10 @@ despliegues siguen funcionando.
    estado real y nunca acreditan desde el navegador. El sandbox no
    devuelve `checkout_url` ni envía webhooks, así que el cobro real se homologa
    en producción con Bs 0,10 o Bs 1. G9 sigue **condicional** hasta la cotización
-   escrita y el alta/contrato. Stripe no habilita cuentas de comercio en Bolivia.
+   escrita y el alta/contrato. El proveedor confirmó el 2026-12-09 (`docs/19`
+   §7.3) que `get-checkout-status` consulta solo operaciones de producción y que
+   la cuenta aún no está habilitada. Stripe no habilita cuentas de comercio en
+   Bolivia.
 2. **Comprobante de transferencia (plan B)**: el comprador ya puede subir JPG,
    PNG o PDF de hasta 5 MB desde `/pedido/{venta}/comprobante/{token}` (T06 y
    T42). El archivo vive en el disco privado y el panel lo descarga con permiso

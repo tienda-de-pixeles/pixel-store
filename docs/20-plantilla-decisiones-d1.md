@@ -11,7 +11,7 @@
 | # | Decisión | Opciones | Criterio de cierre (verificable) | Responsable | Fecha límite | Estado |
 |:-:|---|---|---|---|---|---|
 | D1-1 | **G9 · Medio de cobro** | QR Simple · PagosYa · Libélula · transferencia | Cotización escrita con comisión, alta y abono + sandbox o contrato; plan B declarado si no hay proveedor | Jose | D1 · 18:00 | 🟡 sandbox ✅ · falta cotización |
-| D1-2 | **Tarifas de envío** | Fija · por zona · gratis desde monto | Tabla de valores y zonas aprobada; retiro en tienda = Bs 0; umbral de envío gratis definido | Alvaro | D1 · 18:00 | ☐ |
+| D1-2 | ~~**Tarifas de envío**~~ · **retirada** | — | Ya no aplica: el envío con costo y los cupones salieron del alcance el 2026-12-12; el pedido web es solo retiro en tienda | Alvaro | D1 · 18:00 | ➖ retirada |
 | D1-3 | **Destinatario interno** | Correo del dueño · operaciones · ambos | Buzón real que alguien lee, con copia al dueño; remitente y SPF/DKIM definidos | Brandon | D1 · 18:00 | ☐ |
 | D1-4 | **Analítica y consentimiento** | GA4 · Plausible · Umami · ninguna | Herramienta elegida, banner aceptado/rechazado, texto de privacidad y retención | Franco | D1 · 18:00 | ☐ |
 | D1-5 | **Fiscal / legal** | Factura SIN simulada · postergar salida | Acta: se sale con factura marcada como simulada **o** se posterga G16 hasta tener proveedor | Einar | D1 · 18:00 (acta en G16) | ☐ |
@@ -35,15 +35,20 @@
 - **Responsable**: Jose · **Aprueba**: dueño · **Fecha**: ____/____/2026 · ____:____
 - **Si no se cierra**: HU-S3-01 queda fuera y se arranca T42/T11 en D2.
 
-### D1-2 · Tarifas de envío
+### D1-2 · Tarifas de envío — retirada el 2026-12-12
 
-- **Pregunta**: ¿cuánto cuesta enviar y desde qué monto es gratis?
-- **Decisión**: ______________________________________________________
-- **Valores**: retiro Bs ____ · delivery Bs ____ · gratis desde Bs ____
-- **Zonas** (si aplica): ____________________________________________
-- **Evidencia adjunta**: ☐ tabla firmada ☐ costo real del mensajero ☐ política publicada
-- **Responsable**: Alvaro · **Aprueba**: dueño · **Fecha**: ____/____/2026 · ____:____
-- **Si no se cierra**: T45 bloquea el checkout con delivery y G14 no pasa.
+- **Pregunta original**: ¿cuánto cuesta enviar y desde qué monto es gratis?
+- **Estado**: **retirada**. El cobro de envío, el delivery y los cupones se
+  quitaron del Sprint 3 para dejarlo en caja y pago único.
+- **Qué cambió en el sistema**: el checkout solo ofrece retiro en tienda y el
+  total es el subtotal. Se borraron `EnvioService`, `CuponService`, las tablas
+  `tarifas_envio` y `cupones`, y los permisos de ambos módulos.
+- **Qué se conserva**: las columnas `ventas.tipo_entrega`, `ventas.costo_envio` y
+  `ventas.descuento_cupon`, para no perder el detalle de pedidos ya registrados.
+- **Evidencia**: `docs/18-plan-sprint-3.md`, ficha 3 de
+  `Doc requerimientos/Checklist salida Sprint 3.md` y migración
+  `2026_12_12_000001_drop_cupones_y_envio`.
+- **Reemplazo**: ninguno. No queda decisión de envío pendiente para D1.
 
 ### D1-3 · Destinatario interno
 

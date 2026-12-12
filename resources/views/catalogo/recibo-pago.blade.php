@@ -3,7 +3,6 @@
     // CSS plano y tablas: dompdf no entiende Tailwind ni flex.
     $logo = $logo ?? public_path('images/logo/pixel-logo-horizontal.png');
     $subtotal = $venta->detalles->sum(fn ($detalle) => $detalle->subtotal());
-    $entrega = $venta->tipo_entrega === 'delivery' ? 'Delivery' : 'Retiro en tienda';
 @endphp
 
 <!DOCTYPE html>
@@ -212,7 +211,7 @@
             <td>
                 <p class="rotulo">Pedido</p>
                 <p>Estado: {{ $venta->estado }}</p>
-                <p class="suave">Entrega: {{ $entrega }}</p>
+                <p class="suave">Retiro en tienda</p>
                 <p class="suave">Precios en bolivianos (Bs)</p>
             </td>
         </tr>
@@ -254,21 +253,10 @@
                         <td class="etiqueta">Subtotal</td>
                         <td class="valor">{{ \App\Support\Dinero::formatear((float) $subtotal) }}</td>
                     </tr>
-                    @if ((float) $venta->descuento_cupon > 0)
-                        <tr>
-                            <td class="etiqueta">Cupón{{ $venta->cupon ? ' ('.$venta->cupon->codigo.')' : '' }}</td>
-                            <td class="valor">− {{ \App\Support\Dinero::formatear((float) $venta->descuento_cupon) }}</td>
-                        </tr>
-                    @elseif ((float) $venta->descuento > 0)
+                    @if ((float) $venta->descuento > 0)
                         <tr>
                             <td class="etiqueta">Descuento</td>
                             <td class="valor">− {{ \App\Support\Dinero::formatear((float) $venta->descuento) }}</td>
-                        </tr>
-                    @endif
-                    @if ((float) $venta->costo_envio > 0)
-                        <tr>
-                            <td class="etiqueta">Envío</td>
-                            <td class="valor">{{ \App\Support\Dinero::formatear((float) $venta->costo_envio) }}</td>
                         </tr>
                     @endif
                     <tr class="total">

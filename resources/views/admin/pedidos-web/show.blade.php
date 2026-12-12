@@ -109,24 +109,6 @@
                     @endforeach
                 </tbody>
                 <tfoot class="bg-surface-container-low">
-                    @if ((float) $venta->descuento_cupon > 0)
-                        <tr>
-                            <th colspan="3" class="px-4 py-2 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">
-                                Descuento{{ $venta->cupon ? ' ('.$venta->cupon->codigo.')' : '' }}
-                            </th>
-                            <th class="px-4 py-2 text-right tabular-nums text-emerald-400">
-                                − {{ \App\Support\Dinero::formatear((float) $venta->descuento_cupon) }}
-                            </th>
-                        </tr>
-                    @endif
-                    @if ((float) $venta->costo_envio > 0)
-                        <tr>
-                            <th colspan="3" class="px-4 py-2 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Envío (delivery)</th>
-                            <th class="px-4 py-2 text-right tabular-nums text-on-surface-variant">
-                                {{ \App\Support\Dinero::formatear((float) $venta->costo_envio) }}
-                            </th>
-                        </tr>
-                    @endif
                     <tr>
                         <th colspan="3" class="px-4 py-3.5 text-right font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Total</th>
                         <th class="px-4 py-3.5 text-right font-label-md text-label-md tabular-nums text-on-surface">
@@ -165,11 +147,6 @@
                 @else
                     <p class="font-body-sm text-body-sm text-outline">—</p>
                 @endif
-            </div>
-
-            <div class="space-y-1.5 border-t border-outline-variant/20 pt-4">
-                <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Dirección de entrega</p>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">{{ $venta->cliente?->direccion ?? '—' }}</p>
             </div>
 
             <div class="space-y-1.5 border-t border-outline-variant/20 pt-4">

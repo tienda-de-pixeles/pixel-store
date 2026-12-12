@@ -3,9 +3,11 @@
 **Estado**: borrador para firma · **Gate**: G9 · **Cut-off**: cierre de D1, 18:00
 **Responsable**: Jose · **Aprueba**: dueño del negocio
 **Fecha de investigación**: 2026-11-26 · **Sin cambios de código**
-**Revisado**: 2026-12-07 · El Sprint 3 va **42 de 49 tareas cerradas y 89 de
-108 h**; G9 sigue **condicional** y **T01** (cotización escrita y contrato) es su
-única dependencia pendiente.
+**Revisado**: 2026-12-12 · Tras el retiro de HU-S3-05/HU-S3-08 el Sprint 3 va
+**30 de 37 tareas cerradas y 65 de 84 h**; G9 sigue **condicional**. Al pedido de
+cotización escrita y contrato (T01) se suma la habilitación de la cuenta en
+producción: el proveedor respondió el 2026-12-09 que la consulta de estado solo
+funciona con clave `pk_live_…` (§7.3).
 
 ---
 
@@ -181,6 +183,10 @@ las dos únicas tareas del sprint pendientes por dependencia externa.
 un `checkout_id` recién emitido por el sandbox y la que va sin credenciales. La
 consulta de estado queda sin homologar hasta que el proveedor aclare cómo se
 autentica; reproducción y preguntas en **§7.2**.
+
+**Estado al 2026-12-09**: el proveedor respondió por escrito (§7.3): la consulta
+de estado es **solo de producción** y la cuenta todavía no está habilitada. G9
+sigue **condicional**.
 - [ ] Datos de la cuenta de abono y titular.
 - [ ] Contacto de soporte y horario de atención.
 - [ ] Fecha de la primera prueba de cobro real de bajo monto.
@@ -230,6 +236,10 @@ Sonda directa a las URLs de `config/pagos.php`, sin pasar por la aplicación:
 | El mismo `GET` con cabecera `apikey`, con `apikey` + `Bearer`, y **sin cabecera** | **401** `Unauthorized` en los tres casos |
 | `GET` con un `checkout_id` que no es UUID | **400** `Invalid checkout_id` (valida el id antes de autenticar) |
 
+**Estado al 2026-12-09**: el proveedor respondió por escrito a las cinco
+preguntas (§7.3). La consulta de estado es **solo de producción** y la cuenta
+ todavío no está habilitada. G9 sigue **condicional**.
+
 `checkout_id` de prueba emitido por el sandbox: `234a0fa5-c114-4c80-83f6-6dbe1d3375a1`
 (`order_id` `probe-20261208081644-7082-real-777`, Bs 1, QR no pagable).
 
@@ -246,21 +256,50 @@ sandbox. Si se la llama hoy contra el sandbox, cae en la rama `401` de
 **T02–T04 siguen «En progreso»**: es una dependencia del proveedor, no del
 código. El cobro por webhook firmado no se ve afectado por esto.
 
-**Qué hay que preguntarle a PagosYa** (por escrito, para adjuntar a G9 y G16):
+### 7.3 · Respuesta del proveedor (2026-12-09): la consulta de estado es solo de producción
 
-1. Con qué credencial se llama a `get-checkout-status`: ¿la API key va en
-   `Authorization: Bearer <API key>`, en la cabecera `apikey`, o el endpoint
-   exige un token de sesión/JWT del panel?
-2. Si esa credencial es distinta de la `sk_test_…`, cómo se emite y si la misma
-   sirve en producción (el contrato dice «mismo endpoint para sandbox y
-   producción»).
-3. Si el endpoint está habilitado en el proyecto sandbox
-   `nbjwpakpimrqfocsxkda` o si requiere que ellos activen algo (verificación de
-   JWT, plan, permiso de la clave).
-4. Si el `status_url` de la respuesta del checkout —cuando exista— es la forma
-   prevista de consultar el estado y con qué autenticación se abre.
-5. Confirmación por escrito de que la clave `sk_test_…` en uso sigue vigente y
-   hasta cuándo, y de la fecha de la prueba de cobro real de bajo monto.
+Consulta enviada el 2026-12-08 a `soporte@pagosya.com.bo` con las cinco preguntas,
+el `checkout_id` y los `request_id`. La respuesta llegó el 2026-12-09 y contesta
+punto por punto:
+
+| Pregunta | Respuesta |
+|---|---|
+| Credencial | `Authorization: Bearer <API key de producción>`; en producción es `pk_live_…`. No hay JWT de panel y la cabecera `apikey` no la reemplaza |
+| Ambientes | `sandbox-create-checkout` con `sk_test_…`; `create-external-checkout` y `get-checkout-status` con `pk_live_…`. La aprobación del sandbox **no** emite clave de producción |
+| Endpoint | Desplegado y activo en `nbjwpakpimrqfocsxkda`, con `verify_jwt = false`; no falta que ellos activen nada |
+| `status_url` | Es la vía prevista en producción: `GET` con `Bearer` desde el backend, nunca abierta en el navegador |
+| Clave sandbox | Activa desde el 2026-12-01, sin vencimiento automático; sigue vigente mientras no se revoque |
+| Cobro real | La cuenta todavía no tiene modalidad Checkout, validación bancaria, clave de producción ni webhook configurados: no hay fecha |
+
+**La causa del `401` no era nuestro código.** `get-checkout-status` consulta
+operaciones de **producción** y no admite checkouts creados en el sandbox. La
+frase del contrato sobre «el mismo endpoint para sandbox y producción» no
+corresponde a la implementación actual; el proveedor lo reconoce por escrito.
+También aclara que el `400 Invalid checkout_id` sale porque el id se valida antes
+de la credencial, así que no prueba nada sobre la clave.
+
+**Consecuencia para T02–T04**: `PagosYaService::consultarEstado()` está correcta
+y no se toca. Lo que no se puede es homologarla sin un cobro real: el sandbox no
+devuelve `status_url` ni acepta la consulta. T03 y T04 quedan **bloqueadas por el
+alta de la cuenta**, no por el código; T02 pasa de «falta la cotización escrita»
+a «falta que la cuenta pase a producción».
+
+**Pasos pendientes del lado del proveedor** (los enumera su respuesta):
+
+1. Habilitar una modalidad Checkout en la cuenta del titular.
+2. Validación bancaria.
+3. Emitir la API key de producción (`pk_live_…`).
+4. Configurar el webhook de Checkout.
+5. Coordinar la prueba controlada de Bs 0,10 o Bs 1: creación del QR, pago,
+   consulta de estado y recepción del evento firmado.
+
+**Lo que cambia en `.env`**: hoy solo existe una clave de sandbox, así que la
+configuración válida es `PAGOS_MODO=simulado` con `PAGOSYA_AMBIENTE=sandbox`. Al
+llegar la `pk_live_…` se pasa a `produccion` en las dos variables.
+
+**Lo que no cambia**: el webhook firmado sigue siendo la vía de confirmación; el
+proveedor pide complementarlo con la consulta de estado y recuerda que el retorno
+del navegador nunca acredita.
 
 ---
 

@@ -139,7 +139,6 @@ class UtmAtribucionTest extends TestCase
             'nit_ci' => '7654321',
             'telefono' => '71234567',
             'email' => 'ana@example.com',
-            'tipo_entrega' => 'retiro',
             'operacion_id' => (string) Str::uuid(),
         ]);
     }

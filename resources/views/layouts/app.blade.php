@@ -71,8 +71,6 @@
                         'Pedidos web' => [
                             ['texto' => 'Pedidos web', 'ruta' => 'admin.pedidos-web.index', 'activo' => 'admin.pedidos-web.*', 'icono' => 'truck', 'permiso' => 'ver pedidos'],
                             ['texto' => 'Cotizaciones', 'ruta' => 'admin.cotizaciones.index', 'activo' => 'admin.cotizaciones.*', 'icono' => 'document', 'permiso' => 'ver cotizaciones'],
-                            ['texto' => 'Cupones', 'ruta' => 'admin.cupones.index', 'activo' => 'admin.cupones.*', 'icono' => 'ticket', 'permiso' => 'ver cupones'],
-                            ['texto' => 'Tarifas de envío', 'ruta' => 'admin.tarifas-envio.index', 'activo' => 'admin.tarifas-envio.*', 'icono' => 'adjustments', 'permiso' => 'ver tarifas'],
                         ],
 
                         'Catálogo' => [

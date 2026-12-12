@@ -177,7 +177,10 @@ existen.
       un estado fuera del contrato no acredita. Un 404, 429, 401 o una caída del
       proveedor se traducen en `DomainException` con mensaje de usuario y log.
       `PagoEstadoCheckoutTest` (13 tests). Falta homologar la consulta contra el
-      proveedor real: el sandbox no devuelve `status_url`.
+      proveedor real: el sandbox no devuelve `status_url`. El proveedor confirmó
+      el 2026-12-09 que ese endpoint consulta **solo operaciones de producción**
+      y exige una clave `pk_live_…` (`docs/19` §7.3); el bloqueo es el alta de la
+      cuenta, no el código.
 - [x] **T04 (2026-12-05)**: rutas de retorno `pedido.pago.retorno` y
       `pedido.pago.cancelado` como `success_url` / `cancel_url` del checkout. Al
       crear el checkout se guarda el `checkout_id` en `pagos.referencia` con
@@ -240,30 +243,21 @@ existen.
       `localStorage` y la página permite ver estado, detalle, comprobantes,
       pagar, subir comprobante y cancelar liberando el stock.
       `MiPedidoTest` (7 tests).
-- [x] **T18–T23 / T45 (2026-12-05)**: `ventas.tipo_entrega` y `ventas.costo_envio`;
-      el envío lo calcula `EnvioService` (retiro 0, tarifa por zona según la
-      dirección, fija o gratis desde monto) y se suma al total del pedido, que
-      es el mismo número del correo, la página de gracias, el comprobante A4 y
-      el cierre de caja. Delivery sin tarifa configurada bloquea el checkout con
-      422 en vez de cobrar 0. CRUD de `tarifas_envio` (7 rutas, policy con
-      permisos `ver/crear/editar/eliminar tarifas`, seeder con tarifa fija de
-      Bs 15). `CheckoutEntregaTest` (6) y `TarifaEnvioTest` (9).
-      Queda abierto: el costo del delivery en el checkout usa la tarifa general
-      (la zona se resuelve al confirmar) y no hay snapshot de dirección en la
-      venta.
-- [x] **T33–T36 / T46 (2026-12-05)**: cupones del catálogo. Tabla `cupones`
-      (código único, porcentaje/monto, mínimo, usos máximos, vigencia, activo) y
-      `ventas.cupon_id` + `ventas.descuento_cupon`. `CuponService` valida código,
-      vigencia, usos y mínimo, y rechaza un cupón de monto mayor al total; el uso
-      se incrementa con lock **dentro** de la transacción del pedido. El checkout
-      aplica el descuento al total (después del envío, sin duplicarlo con el
-      descuento por rol) y lo muestra en gracias, correo y comprobante A4. La
-      vista previa vive en `POST /catalogo/checkout/cupon` (throttle 20/min) y el
-      total real se recalcula al crear la venta. CRUD con 7 rutas, policy y
-      permisos `ver/crear/editar/eliminar cupones`; un cupón usado en ventas no
-      se elimina (se desactiva). `CuponWebTest` (10) y `CuponAdminTest` (8).
-      Queda abierto: el cupón no se puede canjear desde el POS, solo en el
-      checkout web.
+- [x] **T18–T23 / T45 (2026-12-05) — descartado el 2026-12-12**: se implementó
+      la entrega con costo de envío (`EnvioService`, `tarifas_envio`, CRUD de
+      7 rutas y tarifa fija de Bs 15), y se retiró al ajustar el alcance del
+      Sprint 3 a caja y pago único. La migración
+      `2026_12_12_000001_drop_cupones_y_envio` borra la tabla y los permisos de
+      tarifas. Las columnas `ventas.tipo_entrega` y `ventas.costo_envio` se
+      conservan como histórico. El checkout quedó con retiro en tienda y sin
+      costo de envío.
+- [x] **T33–T36 / T46 (2026-12-05) — descartado el 2026-12-12**: se implementaron
+      los cupones del catálogo (tabla `cupones`, `CuponService`, vista previa en
+      `POST /catalogo/checkout/cupon` y CRUD de 7 rutas) y se retiraron junto con
+      el costo de envío. La misma migración borra la tabla, la columna
+      `ventas.cupon_id` (con su clave foránea) y los permisos de cupones;
+      `ventas.descuento_cupon` se conserva como histórico. Ningún pedido web
+      aplica descuento: el total es el subtotal.
 - [x] **T37 (2026-12-05)**: inventario de secretos en
       `docs/21-inventario-secretos.md` (qué protege cada variable, dónde vive,
       rotación y procedimiento sin tiempo muerto), `.env.example` alineado con

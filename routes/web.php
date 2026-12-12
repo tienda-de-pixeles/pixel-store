@@ -5,7 +5,6 @@ use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\Admin\CierreCajaController;
 use App\Http\Controllers\Admin\ClienteController;
 use App\Http\Controllers\Admin\CotizacionController;
-use App\Http\Controllers\Admin\CuponController;
 use App\Http\Controllers\Admin\DevolucionController;
 use App\Http\Controllers\Admin\FacturaController;
 use App\Http\Controllers\Admin\InventarioController;
@@ -17,7 +16,6 @@ use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\Admin\ProductoImagenController;
 use App\Http\Controllers\Admin\ProveedorController;
 use App\Http\Controllers\Admin\ReporteController;
-use App\Http\Controllers\Admin\TarifaEnvioController;
 use App\Http\Controllers\Admin\UbicacionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ValidarStockController;
@@ -70,10 +68,6 @@ Route::get('/producto/{slug}', [CatalogoController::class, 'show'])->name('catal
 // Checkout público: crea el pedido como venta Pendiente (origen web).
 Route::get('/catalogo/checkout', [CheckoutController::class, 'index'])->name('catalogo.checkout');
 Route::post('/catalogo/checkout', [CheckoutController::class, 'store'])->name('catalogo.checkout.store');
-// T34: validación del cupón para mostrar el descuento antes de confirmar.
-Route::post('/catalogo/checkout/cupon', [CheckoutController::class, 'validarCupon'])
-    ->middleware('throttle:20,1')
-    ->name('catalogo.checkout.cupon');
 Route::get('/catalogo/gracias/{venta}', [CheckoutController::class, 'gracias'])
     ->middleware('signed')
     ->name('catalogo.gracias');
@@ -232,38 +226,6 @@ Route::middleware(['auth', 'verified', 'user.active'])->group(function () {
                 ->name('pedidos-web.comprobante.aprobar');
             Route::post('pedidos-web/{venta}/comprobantes/{comprobante}/rechazar', [PedidoWebController::class, 'rechazarComprobante'])
                 ->name('pedidos-web.comprobante.rechazar');
-
-            // T46: administración de cupones.
-            Route::get('cupones', [CuponController::class, 'index'])
-                ->name('cupones.index');
-            Route::get('cupones/create', [CuponController::class, 'create'])
-                ->name('cupones.create');
-            Route::post('cupones', [CuponController::class, 'store'])
-                ->name('cupones.store');
-            Route::get('cupones/{cupon}', [CuponController::class, 'show'])
-                ->name('cupones.show');
-            Route::get('cupones/{cupon}/edit', [CuponController::class, 'edit'])
-                ->name('cupones.edit');
-            Route::put('cupones/{cupon}', [CuponController::class, 'update'])
-                ->name('cupones.update');
-            Route::delete('cupones/{cupon}', [CuponController::class, 'destroy'])
-                ->name('cupones.destroy');
-
-            // T45: tarifas de envío del checkout.
-            Route::get('tarifas-envio', [TarifaEnvioController::class, 'index'])
-                ->name('tarifas-envio.index');
-            Route::get('tarifas-envio/create', [TarifaEnvioController::class, 'create'])
-                ->name('tarifas-envio.create');
-            Route::post('tarifas-envio', [TarifaEnvioController::class, 'store'])
-                ->name('tarifas-envio.store');
-            Route::get('tarifas-envio/{tarifaEnvio}', [TarifaEnvioController::class, 'show'])
-                ->name('tarifas-envio.show');
-            Route::get('tarifas-envio/{tarifaEnvio}/edit', [TarifaEnvioController::class, 'edit'])
-                ->name('tarifas-envio.edit');
-            Route::put('tarifas-envio/{tarifaEnvio}', [TarifaEnvioController::class, 'update'])
-                ->name('tarifas-envio.update');
-            Route::delete('tarifas-envio/{tarifaEnvio}', [TarifaEnvioController::class, 'destroy'])
-                ->name('tarifas-envio.destroy');
 
             // Debe declararse antes de ventas/{venta}: si no, "buscar-productos" cae en show.
             Route::get('ventas/buscar-productos', [VentaController::class, 'buscarProductos'])

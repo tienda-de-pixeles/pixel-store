@@ -57,7 +57,7 @@ real end-to-end en producción y cierre de caja, Einar).
 
 ## 2. Verificación Técnica Pre-Publicación (T39)
 
-- [ ] **Dependencias de Gates:** Gates **G12** (correos), **G14** (envío, cupones, caja) y **G15** (SEO y medición) cerrados en verde.
+- [ ] **Dependencias de Gates:** Gates **G12** (correos), **G14** (caja y pago único) y **G15** (SEO y medición) cerrados en verde.
 - [ ] **Entorno Laravel:** `APP_ENV=production` y `APP_DEBUG=false` confirmados.
 - [ ] **Coherencia con G9 (`PAGOS_MODO`):**
   - [ ] Si G9 aprobó pasarela: `PAGOS_MODO=produccion` y `PAGOSYA_AMBIENTE=produccion`.

@@ -4,22 +4,27 @@
 **Base**: `Doc requerimientos/Backlog Sprint 3.xlsx` (HU-S3-01…09, T01–T40)
 **Cronograma**: `Doc requerimientos/Cronograma Sprint 3.xlsx` (G9–G16)
 **Estado**: planificación cerrada · **sin cambios de código**
-**Corte de avance**: 2026-12-07 · 42 de 49 tareas cerradas · 89 de 108 h
+**Corte de avance**: 2026-12-12 · 30 de 37 tareas cerradas · 65 de 84 h
 
 ---
 
-## 0. Estado real al 2026-12-07
+## 0. Estado real al 2026-12-12
 
 Este documento es el plan; el avance vive en `Backlog Sprint 3.xlsx` (hoja 2,
 columna Estado) y `Cronograma Sprint 3.xlsx` (hoja 3, columna Completadas). Al
-2026-12-07 el corte es:
+2026-12-12 el corte es:
 
 | Concepto | Tareas | Horas |
 |---|---:|---:|
-| Cerradas («Completada») | 42 | 89 |
+| Cerradas («Completada») | 30 | 65 |
 | Pendientes por dependencia externa | 2 (T01, T40) | 4 |
 | En curso o pendientes | 5 (T02–T04, T28, T31) | 15 |
-| **Total** | **49** | **108** |
+| **Total** | **37** | **84** |
+
+El 2026-12-12 el dueño retiró del alcance **HU-S3-05** (retiro o delivery y costo
+de envío) y **HU-S3-08** (cupones), con sus tareas T18–T23, T33–T36, T45 y T46:
+son 2 historias, 13 puntos, 12 tareas y 24 h menos. El código ya mergeado sigue
+en `main` sin mantenimiento; borrarlo, si se decide, va en un cambio aparte.
 
 - **T01** (Jose) es la única dependencia de G9–G10: falta la cotización escrita y
   el contrato del proveedor de cobro. Por eso T02, T03 y T04 siguen «En progreso»
@@ -41,9 +46,10 @@ historias prometen y lo que las tareas T01–T40 cubren. Este documento los
 convierte en tareas verificables (T41–T49), define el cronograma que faltaba y
 fija el **cut-off de G9**.
 
-No se agregaron historias ni puntos: las 9 HU y sus 55 puntos siguen igual. Se
-agregaron **30 horas** de trabajo de cierre (78 → **108 h**), repartidas en
-**9 tareas** (40 → **49**).
+No se agregaron historias ni puntos en su momento: las 9 HU y sus 55 puntos
+siguieron igual. Se agregaron **30 horas** de trabajo de cierre (78 → 108 h),
+repartidas en 9 tareas (40 → 49). Tras el retiro del 2026-12-12 quedan
+**7 historias, 42 puntos, 37 tareas y 84 h**.
 
 | ID | Cierra el hueco | Capa | Horas | Dueño | Día | Depende de | Gate |
 |---|---|---|---:|---|---|---|---|
@@ -51,13 +57,11 @@ agregaron **30 horas** de trabajo de cierre (78 → **108 h**), repartidas en
 | T42 | Subida de comprobante por token (ruta, FormRequest, disco privado, vista, test) | HTTP + Vista + Test | 5 | Alvaro | D3 | T06 | G11 |
 | T43 | Disparadores de correo + rechazo + recordatorio único + destinatario interno | Servicio + DB | 5 | Brandon | D4–D5 | T10, T11, T07 | G12 |
 | T44 | Webhook: CSRF, cuerpo crudo, firma, `pago_eventos` único y tests | HTTP + DB + Test | 3 | Jose | D2–D3 | T02, T04 | G10 |
-| T45 | Tarifa de envío configurable (fija/zonas/gratis) y su administración | DB + Servicio + HTTP + Vista | 4 | Alvaro | D2–D3 | T18 | G14 |
-| T46 | CRUD de cupones + convivencia con `DescuentoService` | DB + HTTP + Vista + Test | 4 | Brandon | D3–D4 | T33 | G14 |
 | T47 | Unificar `Pago` en `pagarPedidoWeb` y fecha contable del cierre | Servicio + Test | 3 | Alvaro | D4 | T07, T20 | G14 |
 | T48 | Alinear permisos/policy de pedidos + test 403 aprobar/rechazar | Policy + Test | 2 | Jose | D4 | T08 | G11 |
 | T49 | Extender `docs/08` (cola, scheduler, monitoreo, SSL, backups) + decisión fiscal/legal | Ops | 2 | Einar | D5–D6 | T38, T39 | G16 |
 
-**Total agregado**: 9 tareas · 30 h · 108 h acumuladas.
+**Total agregado**: 7 tareas · 22 h · 84 h acumuladas.
 
 ---
 
@@ -76,7 +80,7 @@ G9 tenga un cut-off explícito.
 - [ ] La hoja de gates define G9–G16 con criterio verificable, día, responsable y dependencia.
 - [ ] G9 tiene cut-off: **fin de D1**. Si no hay proveedor habilitado para Bolivia, se activa el plan B (HU-S3-02) y HU-S3-01 no se codifica.
 - [ ] La hoja día por día cruza D1–D7 con tareas, gates y responsables.
-- [ ] La carga suma 49 tareas / 108 h y coincide con el backlog.
+- [ ] La carga suma 37 tareas / 84 h y coincide con el backlog.
 
 **Nota**: el Cronograma Sprint 2 solo define G0–G8. Este archivo es el que faltaba;
 no se modifica el cronograma anterior.
@@ -161,73 +165,6 @@ real, no solo una intención en la tarea T04.
 
 ---
 
-### T45 — Tarifa de envío configurable
-
-**Objetivo**: HU-S3-05 pide mostrar el costo antes de confirmar, pero no existe
-de dónde sacarlo.
-
-**Archivos**:
-- `database/migrations/*_create_tarifas_envio_table.php`
-- `app/Models/TarifaEnvio.php`
-- `app/Services/EnvioService.php`
-- `app/Http/Controllers/Admin/TarifaEnvioController.php`
-- `app/Http/Requests/Admin/StoreTarifaEnvioRequest.php` / `UpdateTarifaEnvioRequest.php`
-- `app/Policies/TarifaEnvioPolicy.php`
-- `resources/views/admin/tarifas-envio/{index,create,edit,show}.blade.php`
-- `database/seeders/TarifaEnvioSeeder.php`
-- `tests/Feature/TarifaEnvioTest.php`
-
-**Modelo propuesto**: `nombre`, `tipo` (`fija`/`zona`/`gratis_desde`), `monto`,
-`monto_minimo`, `activo`. Para `zona`, `monto` es el costo y `monto_minimo` el
-umbral de envío gratis; la zona se resuelve por la dirección de entrega.
-
-**Criterios**:
-- [ ] Retiro en tienda siempre cuesta 0.
-- [ ] Delivery toma la tarifa activa; sin tarifa configurada, el checkout bloquea el delivery con mensaje claro.
-- [ ] `gratis_desde` exige `monto_minimo` y lo valida el FormRequest.
-- [ ] El CRUD sigue el patrón `crud-module` (policy, FormRequests, 7 rutas, sidebar, tests).
-- [ ] Test: fija, gratis desde monto, sin tarifa, 403 sin permiso.
-
-**Decisión pendiente del dueño**: valores iniciales de la tarifa y si habrá zonas
-(La Paz / El Alto / provincias) o una sola tarifa plana.
-
----
-
-### T46 — CRUD de cupones y convivencia con descuentos
-
-**Objetivo**: que las campañas de HU-S3-08 se puedan crear sin tipear en la base
-y que el cupón no se pise con el descuento por rol.
-
-**Archivos**:
-- `app/Http/Controllers/Admin/CuponController.php`
-- `app/Http/Requests/Admin/StoreCuponRequest.php` / `UpdateCuponRequest.php`
-- `app/Policies/CuponPolicy.php`
-- `app/Models/Cupon.php` (T33)
-- `app/Services/CuponService.php` (T33)
-- `resources/views/admin/cupones/{index,create,edit}.blade.php` (`show` redirige a `edit`)
-- `tests/Feature/CuponAdminTest.php`
-
-**Modelo propuesto**: `codigo` único, `tipo` (`porcentaje`/`monto`), `valor`,
-`monto_minimo`, `usos_maximos`, `usos`, `vigente_desde`, `vigente_hasta`,
-`activo`.
-
-**Regla de convivencia** (canales excluyentes):
-- El descuento por rol vive en `DescuentoService` y solo se aplica en el POS,
-  que no acepta cupón.
-- El cupón es del catálogo: se aplica sobre el subtotal del pedido web y se
-  guarda en `ventas.cupon_id` + `ventas.descuento_cupon` (migración de T35).
-  `descuento`/`descuento_porcentaje` reflejan el cupón para que total, correo y
-  comprobante cuadren.
-- El uso se incrementa dentro de la transacción de la venta y solo si la venta
-  queda confirmada.
-
-**Criterios**:
-- [ ] CRUD completo con 7 rutas, policy, sidebar, paginación y tests (mínimo 5).
-- [ ] Código único, vigencia y usos validados en el FormRequest.
-- [ ] Test: el pedido web guarda el cupón como único descuento aunque el usuario tenga rol, la venta del POS no registra cupón y el cupón agotado no se consume.
-
----
-
 ### T47 — Unificar `Pago` en `pagarPedidoWeb` y fecha contable
 
 **Objetivo**: cerrar la herencia más peligrosa. Hoy `pagarPedidoWeb()` crea
@@ -302,7 +239,7 @@ y que la facturación simulada sea una decisión explícita, no un olvido.
 | G11 | Conciliación de comprobante | D4 | Subida por token, aprobar/rechazar con auditoría, doble aprobación rechazada, 403, correo de rechazo | Jose | G9 | — |
 | G12 | Correos de posventa | D5 | 5 correos disparados, recordatorio único 6 h antes, fallo de correo no rompe el flujo | Brandon | G11 | — |
 | G13 | Recuperación del pedido | D4 | `/mi-pedido` con token, detalle, cancelación con reingreso, 404/throttle | Alvaro | G11 | — |
-| G14 | Conversión: envío + cupones + caja | D5 | Tarifa aplicada, total cuadra en pedido/correo/comprobante/cierre; cupón válido/agotado; T45–T47 en verde | Alvaro / Brandon | G13 | — |
+| G14 | Conversión: caja y pago único | D5 | Pago unificado con método y referencia; un pedido cobrado desde el panel entra en el cierre del día; el total cuadra en pedido/correo/comprobante/cierre; T47 en verde | Alvaro | G13 | — |
 | G15 | SEO y medición | D5 | og:image, BreadcrumbList válido, sitemap con categorías, Search Console, purchase único, utm persistidos | Franco | G14 | — |
 | G16 | Salida a producción | D7 | Checklist `docs/08`, secretos rotados, SMTP real, `PAGOS_MODO` coherente, compra real E2E, decisión fiscal/legal y acta | Einar | G12, G14, G15 | Sin acta no se publica; se posterga la salida, no se recorta |
 
@@ -317,14 +254,14 @@ improvisa una integración con Stripe, que no abre cuentas de comercio en Bolivi
 
 | Dev | Tareas | Horas | h/día (7 días) | Historias |
 |---|---:|---:|---:|---|
-| Alvaro | 13 | 28 | 4,0 | HU-S3-02, HU-S3-04, HU-S3-05 |
+| Alvaro | 6 | 14 | 2,0 | HU-S3-02, HU-S3-04 |
 | Jose | 11 | 33 | 4,7 | HU-S3-01, HU-S3-02 |
-| Brandon | 10 | 23 | 3,3 | HU-S3-03, HU-S3-08 |
+| Brandon | 5 | 13 | 1,9 | HU-S3-03 |
 | Einar | 6 | 12 | 1,7 | HU-S3-09 |
 | Franco | 9 | 12 | 1,7 | HU-S3-06, HU-S3-07 |
-| **Total** | **49** | **108** | **3,1** | 9 HU |
+| **Total** | **37** | **84** | **2,4** | 7 HU |
 
-Capacidad: 5 devs × 7 días × 8 h = **280 h**; uso **39 %**. Jose sigue en el
+Capacidad: 5 devs × 7 días × 8 h = **280 h**; uso **30 %**. Jose sigue en el
 camino crítico (cobro + conciliación + webhook + permisos).
 
 ---
@@ -332,11 +269,10 @@ camino crítico (cobro + conciliación + webhook + permisos).
 ## 5. Decisiones que deben cerrarse antes de D1
 
 1. **G9**: proveedor de cobro o plan B. Sin esto no arranca T03/T04.
-2. **Tarifas de envío**: valores y zonas (T45).
-3. **Destinatario interno** del aviso de pedido nuevo (T43).
-4. **Proveedor de analítica** y consentimiento de cookies (HU-S3-07).
-5. **Facturación fiscal**: salir con SIN simulado o postergar la salida (T49).
-6. **Permiso de cancelación** para el Vendedor (T48).
+2. **Destinatario interno** del aviso de pedido nuevo (T43).
+3. **Proveedor de analítica** y consentimiento de cookies (HU-S3-07).
+4. **Facturación fiscal**: salir con SIN simulado o postergar la salida (T49).
+5. **Permiso de cancelación** para el Vendedor (T48).
 
 Los borradores para cerrarlas están en `docs/19-decision-cobro-sprint-3.md`
 (opciones de cobro para G9) y `docs/20-plantilla-decisiones-d1.md` (acta de las
@@ -350,11 +286,6 @@ cinco decisiones con responsable y fecha).
   está cancelado. T44 lo deja para conciliación manual; no se revive solo.
 - **Fecha contable**: hoy el cierre usa `ventas.fecha`; un pedido creado ayer y
   cobrado hoy cae en el día equivocado. T47 lo corrige con `pagos.created_at`.
-- **Dirección de entrega**: `crearPedidoOnline` guarda la dirección en `clientes`,
-  no en la venta. Si el mismo cliente compra con otra dirección, se pisa la
-  anterior. T45 debe decidir si se agrega snapshot en `ventas`.
-- **Cupón + descuento por rol**: sin la regla de T46, se pueden acumular dos
-  beneficios y superar el límite autorizado.
 - **Facturación**: una venta web real sin SIN válido es un riesgo fiscal; queda
   como decisión de G16, no como detalle de implementación.
 
@@ -363,6 +294,8 @@ cinco decisiones con responsable y fecha).
 ## 7. Fuera de alcance (sin cambios)
 
 - WhatsApp saliente (requiere Business + plantillas).
+- Entrega con costo de envío y cupones: retirados del Sprint 3 el 2026-12-12
+  (HU-S3-05 y HU-S3-08). El código queda en `main`; no hay trabajo planificado.
 - SIN real y PDF fiscal (bloqueados por proveedor).
 - Multi-sucursal y API pública (Fase 6).
 - Burndown histórico: no hay horas reales registradas (`docs/17`).

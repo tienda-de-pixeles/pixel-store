@@ -52,7 +52,7 @@ Backlog → Listo → En curso → En revisión → Hecho
 | Tarea | Dueño | Nota |
 |---|---|---|
 | T02 · Cotización escrita y contrato del proveedor de cobro | Jose | Dependencia externa; el código está listo |
-| T03 · Homologación de `get-checkout-status` | Alvaro | Falta proveedor real: sandbox sin `status_url` |
+| T03 · Homologación de `get-checkout-status` | Alvaro | Proveedor confirmó el 2026-12-09 que la consulta es solo de producción con `pk_live_…`; falta el alta de la cuenta (`docs/19` §7.3) |
 | T04 · Homologación del retorno de pago | Jose | Falta cobro real de Bs 0,10–1 |
 
 ### En revisión

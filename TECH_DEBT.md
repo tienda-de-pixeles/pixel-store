@@ -177,7 +177,10 @@ existen.
       un estado fuera del contrato no acredita. Un 404, 429, 401 o una caída del
       proveedor se traducen en `DomainException` con mensaje de usuario y log.
       `PagoEstadoCheckoutTest` (13 tests). Falta homologar la consulta contra el
-      proveedor real: el sandbox no devuelve `status_url`.
+      proveedor real: el sandbox no devuelve `status_url`. El proveedor confirmó
+      el 2026-12-09 que ese endpoint consulta **solo operaciones de producción**
+      y exige una clave `pk_live_…` (`docs/19` §7.3); el bloqueo es el alta de la
+      cuenta, no el código.
 - [x] **T04 (2026-12-05)**: rutas de retorno `pedido.pago.retorno` y
       `pedido.pago.cancelado` como `success_url` / `cancel_url` del checkout. Al
       crear el checkout se guarda el `checkout_id` en `pagos.referencia` con

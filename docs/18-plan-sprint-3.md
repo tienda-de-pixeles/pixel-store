@@ -29,6 +29,9 @@ en `main` sin mantenimiento; borrarlo, si se decide, va en un cambio aparte.
 - **T01** (Jose) es la única dependencia de G9–G10: falta la cotización escrita y
   el contrato del proveedor de cobro. Por eso T02, T03 y T04 siguen «En progreso»
   aunque su código esté escrito: su criterio incluye la homologación real.
+  El 2026-12-09 el proveedor confirmó por escrito que la consulta de estado solo
+  funciona en producción con clave `pk_live_…` y que la cuenta aún no está
+  habilitada (`docs/19` §7.3). El bloqueo es del alta, no del código.
 - **T40** (Einar) es la única dependencia de G16: exige una compra real de
   Bs 0,10–1 en producción, el cierre de caja y el acta firmada; no hay servidor
   de producción todavía.

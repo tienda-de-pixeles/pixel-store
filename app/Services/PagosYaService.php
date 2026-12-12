@@ -175,6 +175,11 @@ class PagosYaService implements PasarelaPago
      * listo para llamar). La consulta no acredita nada; devuelve el estado con
      * su monto y moneda para que quien llama decida.
      *
+     * Solo sirve para checkouts de **producción**: el proveedor confirmó el
+     * 2026-12-09 que el endpoint consulta operaciones reales y rechaza los
+     * checkouts del sandbox con `401`, aunque la API key sea válida
+     * (`docs/19` §7.3).
+     *
      * @throws DomainException si falta la API key, el proveedor no responde o
      *                         responde con un error (el mensaje es apto para el usuario)
      */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Notifications\RestablecerContrasena;
+use App\Notifications\VerificarEmail;
 use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -179,6 +181,24 @@ class User extends Authenticatable implements MustVerifyEmail
             $q->where('name', 'ILIKE', "%{$termino}%")
                 ->orWhere('email', 'ILIKE', "%{$termino}%");
         });
+    }
+
+    // ============ NOTIFICACIONES ============
+
+    /**
+     * Reemplaza el aviso por defecto de Laravel para que salga en español.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerificarEmail);
+    }
+
+    /**
+     * Reemplaza el aviso por defecto de Laravel para que salga en español.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new RestablecerContrasena($token));
     }
 
     // ============ MÉTODOS DE NEGOCIO ============

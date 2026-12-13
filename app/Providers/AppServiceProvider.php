@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PasarelaPago;
+use App\Listeners\EnviarCorreoEstablecerContrasena;
 use App\Listeners\FusionarFavoritosAlLogin;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\LogSuccessfulLogin;
@@ -35,6 +36,7 @@ use App\Support\Pagos\EntornoPagos;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -121,5 +123,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, FusionarFavoritosAlLogin::class);
         Event::listen(Failed::class, LogFailedLogin::class);
         Event::listen(Logout::class, LogSuccessfulLogout::class);
+
+        // Al confirmar el correo, el usuario recibe un enlace para elegir su contraseña.
+        Event::listen(Verified::class, EnviarCorreoEstablecerContrasena::class);
     }
 }

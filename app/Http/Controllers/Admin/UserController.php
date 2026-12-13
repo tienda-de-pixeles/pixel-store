@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\LogAuditoria;
 use App\Models\User;
 use App\Services\AuditoriaService;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -259,9 +260,13 @@ class UserController extends Controller
 
         $user->markEmailAsVerified();
 
+        // Mismo camino que la confirmación desde el enlace: el evento dispara
+        // el envío del correo para elegir la contraseña.
+        event(new Verified($user));
+
         return redirect()
             ->route('admin.usuarios.show', $user)
-            ->with('success', "Correo de '{$user->name}' marcado como verificado.");
+            ->with('success', "Correo de '{$user->name}' marcado como verificado. Le enviamos el enlace para elegir su contraseña.");
     }
 
     /**

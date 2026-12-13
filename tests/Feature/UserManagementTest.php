@@ -6,9 +6,11 @@ namespace Tests\Feature;
 
 use App\Models\LogAuditoria;
 use App\Models\User;
+use App\Notifications\EstablecerContrasena;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -298,5 +300,21 @@ class UserManagementTest extends TestCase
         $this->assertTrue($nuevo->hasRole('Vendedor'));
         $this->assertTrue($nuevo->hasRole('Cajero'));
         $this->assertSame(['Cajero', 'Vendedor'], $nuevo->getRoleNames()->sort()->values()->all());
+    }
+
+    public function test_admin_al_marcar_verificado_envia_el_correo_para_elegir_contrasena(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create(['name' => 'Ana Perez']);
+
+        $response = $this->actingAs($this->admin())
+            ->post(route('admin.usuarios.verificar-email', $user));
+
+        $response->assertRedirect(route('admin.usuarios.show', $user));
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        Notification::assertSentTo($user, EstablecerContrasena::class);
     }
 }

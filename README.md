@@ -128,7 +128,7 @@ Acceder a **http://localhost:8000**
 ## 🔐 Autenticación y roles
 
 El panel interno está protegido por login. Cada usuario recibe uno o más roles
-(Admin, Vendedor, Cajero, Inventario, Cliente) y los permisos se resuelven con
+(Admin, Vendedor, Cajero, Inventario) y los permisos se resuelven con
 Spatie Laravel-Permission.
 
 ### Roles
@@ -139,7 +139,9 @@ Spatie Laravel-Permission.
 | 💼 **Vendedor** | Ventas, clientes, cotizaciones, caja, pedidos | 17 |
 | 💰 **Cajero** | Ventas, clientes, caja | 7 |
 | 📦 **Inventario** | Productos, categorías, marcas, atributos, ubicaciones, proveedores, órdenes de compra | 33 |
-| 🧑 **Cliente** | Catálogo y sus cotizaciones | 2 |
+
+Los clientes **no** tienen cuenta: compran desde el catálogo público y consultan su
+pedido con número + token. El alta de usuarios es solo para personal.
 
 Se pueden asignar **varios roles** a la vez. La matriz completa rol × permiso está
 en [docs/04 — Roles y permisos](docs/04-roles-permisos.md).
@@ -150,7 +152,7 @@ Al iniciar sesión, cada usuario aterriza en el panel de su rol:
 
 | Rol | Panel home |
 |---|---|
-| 👑 Admin / 💼 Vendedor / 💰 Cajero / 🧑 Cliente | `/dashboard` |
+| 👑 Admin / 💼 Vendedor / 💰 Cajero | `/dashboard` |
 | 📦 Inventario (sin Admin) | `/admin/inventario` |
 
 Un usuario con varios roles que incluya **Admin** siempre va a `/dashboard`.

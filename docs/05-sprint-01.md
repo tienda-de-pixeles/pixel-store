@@ -41,7 +41,7 @@ Implementar el **módulo de inventario completo**, incluyendo:
 **Funcionalidades**:
 - Login/logout con Breeze + auditoría de cada sesión
 - Registro de usuarios y CRUD completo desde el panel admin
-- Asignación de roles (Admin, Vendedor, Cajero, Inventario, Cliente), incluidos múltiples roles
+- Asignación de roles (Admin, Vendedor, Cajero, Inventario), incluidos múltiples roles
 - Activación / desactivación de cuentas
 - Middleware `CheckUserActive` (`user.active`) y `CheckUserHasRole` (`user.has.role`)
 - Rate limiting: 5 intentos / minuto por `email + IP`

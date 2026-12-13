@@ -12,7 +12,10 @@ Sistema de autorización basado en Spatie Laravel-Permission.
 | 💼 **Vendedor** | Personal de ventas | Ventas, clientes, cotizaciones, caja, pedidos | 17 |
 | 💰 **Cajero** | Encargado de caja | Ventas, clientes, caja | 7 |
 | 📦 **Inventario** | Encargado de almacén | Productos, categorías, marcas, atributos, ubicaciones, proveedores | 33 |
-| 🧑 **Cliente** | Cliente registrado | Catálogo y sus cotizaciones | 2 |
+
+> 🧑 **Los clientes no son usuarios del sistema.** Compran desde el catálogo público
+> y consultan su pedido con número + token. No se crean cuentas para ellos, así que
+> no existe un rol `Cliente`.
 
 ---
 
@@ -23,106 +26,106 @@ Sistema de autorización basado en Spatie Laravel-Permission.
 
 > ℹ️ Esta matriz se verificó contra la BD (`Role::with('permissions')`) al
 > cerrar HU-1.1 y de nuevo el **2026-12-12**, después de retirar los permisos de
-> tarifas de envío y cupones: 67 permisos, con Admin 67, Vendedor 17, Cajero 7,
-> Inventario 33 y Cliente 2. Las filas marcadas con — significan que el rol
+> tarifas de envío y cupones: 67 permisos, con Admin 67, Vendedor 17, Cajero 7
+> e Inventario 33. Las filas marcadas con — significan que el rol
 > **no** tiene ese permiso.
 
 ### Inventario / Catálogo
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver productos` | ✅ | ✅ | ✅ | ✅ | — |
-| `ver inventario` | ✅ | — | — | ✅ | — |
-| `crear productos` | ✅ | — | — | ✅ | — |
-| `editar productos` | ✅ | — | — | ✅ | — |
-| `eliminar productos` | ✅ | — | — | ✅ | — |
-| `ver categorias` | ✅ | — | — | ✅ | — |
-| `crear categorias` | ✅ | — | — | ✅ | — |
-| `editar categorias` | ✅ | — | — | ✅ | — |
-| `eliminar categorias` | ✅ | — | — | ✅ | — |
-| `ver marcas` | ✅ | — | — | ✅ | — |
-| `crear marcas` | ✅ | — | — | ✅ | — |
-| `editar marcas` | ✅ | — | — | ✅ | — |
-| `eliminar marcas` | ✅ | — | — | ✅ | — |
-| `ver atributos` | ✅ | — | — | ✅ | — |
-| `crear atributos` | ✅ | — | — | ✅ | — |
-| `editar atributos` | ✅ | — | — | ✅ | — |
-| `eliminar atributos` | ✅ | — | — | ✅ | — |
-| `ver ubicaciones` | ✅ | — | — | ✅ | — |
-| `crear ubicaciones` | ✅ | — | — | ✅ | — |
-| `editar ubicaciones` | ✅ | — | — | ✅ | — |
-| `eliminar ubicaciones` | ✅ | — | — | ✅ | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `ver productos` | ✅ | ✅ | ✅ | ✅|
+| `ver inventario` | ✅ | — | — | ✅|
+| `crear productos` | ✅ | — | — | ✅|
+| `editar productos` | ✅ | — | — | ✅|
+| `eliminar productos` | ✅ | — | — | ✅|
+| `ver categorias` | ✅ | — | — | ✅|
+| `crear categorias` | ✅ | — | — | ✅|
+| `editar categorias` | ✅ | — | — | ✅|
+| `eliminar categorias` | ✅ | — | — | ✅|
+| `ver marcas` | ✅ | — | — | ✅|
+| `crear marcas` | ✅ | — | — | ✅|
+| `editar marcas` | ✅ | — | — | ✅|
+| `eliminar marcas` | ✅ | — | — | ✅|
+| `ver atributos` | ✅ | — | — | ✅|
+| `crear atributos` | ✅ | — | — | ✅|
+| `editar atributos` | ✅ | — | — | ✅|
+| `eliminar atributos` | ✅ | — | — | ✅|
+| `ver ubicaciones` | ✅ | — | — | ✅|
+| `crear ubicaciones` | ✅ | — | — | ✅|
+| `editar ubicaciones` | ✅ | — | — | ✅|
+| `eliminar ubicaciones` | ✅ | — | — | ✅|
 
 ### Ventas y operaciones
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver ventas` | ✅ | ✅ | ✅ | — | — |
-| `crear ventas` | ✅ | ✅ | ✅ | — | — |
-| `editar ventas` | ✅ | — | — | — | — |
-| `cancelar ventas` | ✅ | — | — | — | — |
-| `ver cotizaciones` | ✅ | ✅ | — | — | ✅ |
-| `crear cotizaciones` | ✅ | ✅ | — | — | — |
-| `editar cotizaciones` | ✅ | — | — | — | — |
-| `eliminar cotizaciones` | ✅ | — | — | — | — |
-| `ver numeros-serie` | ✅ | ✅ | — | ✅ | — |
-| `editar numeros-serie` | ✅ | — | — | ✅ | — |
-| `ver devoluciones` | ✅ | ✅ | — | — | — |
-| `crear devoluciones` | ✅ | ✅ | — | — | — |
-| `aprobar devoluciones` | ✅ | — | — | — | — |
-| `rechazar devoluciones` | ✅ | — | — | — | — |
-| `ver caja` | ✅ | ✅ | ✅ | — | — |
-| `crear caja` | ✅ | ✅ | ✅ | — | — |
-| `ver todos los cierres` | ✅ | — | — | — | — |
-| `ver reportes` | ✅ | ✅ | — | ✅ | — |
-| `exportar reportes` | ✅ | — | — | — | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `ver ventas` | ✅ | ✅ | ✅ | —|
+| `crear ventas` | ✅ | ✅ | ✅ | —|
+| `editar ventas` | ✅ | — | — | —|
+| `cancelar ventas` | ✅ | — | — | —|
+| `ver cotizaciones` | ✅ | ✅ | — | —|
+| `crear cotizaciones` | ✅ | ✅ | — | —|
+| `editar cotizaciones` | ✅ | — | — | —|
+| `eliminar cotizaciones` | ✅ | — | — | —|
+| `ver numeros-serie` | ✅ | ✅ | — | ✅|
+| `editar numeros-serie` | ✅ | — | — | ✅|
+| `ver devoluciones` | ✅ | ✅ | — | —|
+| `crear devoluciones` | ✅ | ✅ | — | —|
+| `aprobar devoluciones` | ✅ | — | — | —|
+| `rechazar devoluciones` | ✅ | — | — | —|
+| `ver caja` | ✅ | ✅ | ✅ | —|
+| `crear caja` | ✅ | ✅ | ✅ | —|
+| `ver todos los cierres` | ✅ | — | — | —|
+| `ver reportes` | ✅ | ✅ | — | ✅|
+| `exportar reportes` | ✅ | — | — | —|
 
 ### Compras
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver proveedores` | ✅ | — | — | ✅ | — |
-| `crear proveedores` | ✅ | — | — | ✅ | — |
-| `editar proveedores` | ✅ | — | — | ✅ | — |
-| `eliminar proveedores` | ✅ | — | — | — | — |
-| `ver ordenes-compra` | ✅ | — | — | ✅ | — |
-| `crear ordenes-compra` | ✅ | — | — | ✅ | — |
-| `editar ordenes-compra` | ✅ | — | — | ✅ | — |
-| `recibir ordenes-compra` | ✅ | — | — | ✅ | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `ver proveedores` | ✅ | — | — | ✅|
+| `crear proveedores` | ✅ | — | — | ✅|
+| `editar proveedores` | ✅ | — | — | ✅|
+| `eliminar proveedores` | ✅ | — | — | —|
+| `ver ordenes-compra` | ✅ | — | — | ✅|
+| `crear ordenes-compra` | ✅ | — | — | ✅|
+| `editar ordenes-compra` | ✅ | — | — | ✅|
+| `recibir ordenes-compra` | ✅ | — | — | ✅|
 
 ### Clientes y pedidos
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver clientes` | ✅ | ✅ | ✅ | ✅ | — |
-| `crear clientes` | ✅ | ✅ | — | — | — |
-| `editar clientes` | ✅ | ✅ | ✅ | — | — |
-| `eliminar clientes` | ✅ | — | — | — | — |
-| `ver pedidos` | ✅ | ✅ | — | — | — |
-| `confirmar pedidos` | ✅ | ✅ | — | — | — |
-| `cancelar pedidos` | ✅ | — | — | — | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `ver clientes` | ✅ | ✅ | ✅ | ✅|
+| `crear clientes` | ✅ | ✅ | — | —|
+| `editar clientes` | ✅ | ✅ | ✅ | —|
+| `eliminar clientes` | ✅ | — | — | —|
+| `ver pedidos` | ✅ | ✅ | — | —|
+| `confirmar pedidos` | ✅ | ✅ | — | —|
+| `cancelar pedidos` | ✅ | — | — | —|
 
 ### Administración
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `ver usuarios` | ✅ | — | — | — | — |
-| `crear usuarios` | ✅ | — | — | — | — |
-| `editar usuarios` | ✅ | — | — | — | — |
-| `eliminar usuarios` | ✅ | — | — | — | — |
-| `ver respaldos` | ✅ | — | — | — | — |
-| `crear respaldos` | ✅ | — | — | — | — |
-| `ver auditoria` | ✅ | — | — | — | — |
-| `ver facturacion` | ✅ | — | — | — | — |
-| `emitir facturacion` | ✅ | — | — | — | — |
-| `anular facturacion` | ✅ | — | — | — | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `ver usuarios` | ✅ | — | — | —|
+| `crear usuarios` | ✅ | — | — | —|
+| `editar usuarios` | ✅ | — | — | —|
+| `eliminar usuarios` | ✅ | — | — | —|
+| `ver respaldos` | ✅ | — | — | —|
+| `crear respaldos` | ✅ | — | — | —|
+| `ver auditoria` | ✅ | — | — | —|
+| `ver facturacion` | ✅ | — | — | —|
+| `emitir facturacion` | ✅ | — | — | —|
+| `anular facturacion` | ✅ | — | — | —|
 
 ### Otros
 
-| Permiso | Admin | Vendedor | Cajero | Inventario | Cliente |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `usar compatibilidad` | ✅ | ✅ | — | ✅ | ✅ |
-| `autorizar descuentos` | ✅ | — | — | — | — |
+| Permiso | Admin | Vendedor | Cajero | Inventario |
+|---|:-:|:-:|:-:|:-:|
+| `usar compatibilidad` | ✅ | ✅ | — | ✅|
+| `autorizar descuentos` | ✅ | — | — | —|
 
 ---
 
@@ -200,7 +203,7 @@ a través del middleware `inventario.access` (`EnsureInventarioAccess`).
 |---|:-:|---|
 | 👑 Admin | ✅ | `Gate::before` (super-admin) |
 | 📦 Inventario | ✅ | permiso `ver inventario` |
-| 💼 Vendedor / 💰 Cajero / 🧑 Cliente | ❌ | sin el permiso → 403 |
+| 💼 Vendedor / 💰 Cajero | ❌ | sin el permiso → 403 |
 
 La comprobación vive en una única fuente, `User::puedeAccederAlInventario()`, que
 resuelve `can('ver inventario')`. Un acceso denegado responde

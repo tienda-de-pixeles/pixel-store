@@ -73,10 +73,10 @@ class VentaPosTest extends TestCase
 
     public function test_buscar_productos_requiere_permiso_ver_productos(): void
     {
-        $cliente = User::factory()->create(['activo' => true]);
-        $cliente->assignRole('Cliente');
+        // Sin rol no pasa `user.has.role`.
+        $sinRol = User::factory()->create(['activo' => true]);
 
-        $this->actingAs($cliente)
+        $this->actingAs($sinRol)
             ->getJson(route('admin.ventas.buscar-productos', ['q' => 'Laptop']))
             ->assertForbidden();
     }

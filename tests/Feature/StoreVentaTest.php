@@ -420,12 +420,11 @@ class StoreVentaTest extends TestCase
 
     public function test_endpoint_series_rechaza_sin_permiso(): void
     {
-        // El rol Cliente no tiene "ver productos": el endpoint que alimenta el
-        // selector de series no debe exponer inventario.
-        $cliente = User::factory()->create(['activo' => true]);
-        $cliente->assignRole('Cliente');
+        // Sin rol no pasa `user.has.role`: el endpoint que alimenta el selector
+        // de series no debe exponer inventario.
+        $sinRol = User::factory()->create(['activo' => true]);
 
-        $this->actingAs($cliente)
+        $this->actingAs($sinRol)
             ->getJson(route('admin.productos.series', $this->producto))
             ->assertForbidden();
     }

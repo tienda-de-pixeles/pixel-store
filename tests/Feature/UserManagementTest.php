@@ -266,16 +266,17 @@ class UserManagementTest extends TestCase
         ]);
     }
 
-    public function test_selector_de_roles_muestra_las_5_opciones(): void
+    public function test_selector_de_roles_muestra_las_4_opciones(): void
     {
-        $rolesEsperados = ['Admin', 'Cajero', 'Cliente', 'Inventario', 'Vendedor'];
+        // Solo roles de personal: los clientes no tienen cuenta.
+        $rolesEsperados = ['Admin', 'Cajero', 'Inventario', 'Vendedor'];
 
         $this->assertSame($rolesEsperados, Role::orderBy('name')->pluck('name')->all());
 
         $response = $this->actingAs($this->admin())->get(route('admin.usuarios.create'));
 
         $response->assertOk();
-        $this->assertSame(5, substr_count($response->getContent(), 'name="roles[]"'));
+        $this->assertSame(4, substr_count($response->getContent(), 'name="roles[]"'));
 
         foreach ($rolesEsperados as $nombreRol) {
             $response->assertSee($nombreRol);

@@ -48,14 +48,6 @@ class InventarioAccessTest extends TestCase
         $this->actingAs($cajero)->get('/admin/inventario')->assertForbidden();
     }
 
-    public function test_cliente_no_puede_acceder_a_inventario(): void
-    {
-        $cliente = User::factory()->create();
-        $cliente->assignRole('Cliente');
-
-        $this->actingAs($cliente)->get('/admin/inventario')->assertForbidden();
-    }
-
     public function test_usuario_sin_rol_no_puede_acceder_a_inventario(): void
     {
         $sinRol = User::factory()->create();

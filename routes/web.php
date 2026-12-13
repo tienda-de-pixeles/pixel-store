@@ -178,6 +178,9 @@ Route::middleware(['auth', 'verified', 'user.active'])->group(function () {
                 ->name('usuarios.activar');
             Route::post('usuarios/{user}/reset-password', [UserController::class, 'resetPassword'])
                 ->name('usuarios.reset-password');
+            // Rescate: marca el correo como verificado sin depender del enlace.
+            Route::post('usuarios/{user}/verificar-email', [UserController::class, 'verificarEmail'])
+                ->name('usuarios.verificar-email');
             Route::get('usuarios/{user}/historial', [UserController::class, 'historial'])
                 ->name('usuarios.historial');
 

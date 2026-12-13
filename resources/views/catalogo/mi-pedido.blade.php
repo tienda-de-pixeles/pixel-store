@@ -146,11 +146,6 @@
                     Pagar mi pedido
                 </a>
 
-                <a href="{{ route('pedido.comprobante.form', ['venta' => $venta->id, 'token' => $venta->token_confirmacion]) }}"
-                   class="inline-flex items-center rounded-obsidian-lg border border-outline-variant/40 px-4 py-2.5 font-body-md text-body-md font-medium text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface">
-                    Subir comprobante
-                </a>
-
                 <form method="POST" action="{{ route('pedido.mi.cancelar') }}"
                       onsubmit="return confirm('¿Cancelar el pedido #{{ $numero }}? Se libera el stock reservado.')">
                     @csrf

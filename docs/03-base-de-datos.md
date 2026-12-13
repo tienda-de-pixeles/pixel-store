@@ -39,7 +39,7 @@ existe para que el dump no se cargue dos veces; lo hace `tests/TestCase.php`.
 | Tabla | Propósito |
 |---|---|
 | `users` | Usuarios del sistema (con `activo`, `telefono`, `nit_ci`, `pref_*`) |
-| `roles` | 5 roles: Admin, Vendedor, Cajero, Inventario, Cliente |
+| `roles` | 4 roles: Admin, Vendedor, Cajero, Inventario |
 | `permissions` | 67 permisos organizados por módulo |
 | `model_has_roles` | Pivote usuario↔rol |
 | `model_has_permissions` | Pivote usuario↔permiso (casos especiales) |

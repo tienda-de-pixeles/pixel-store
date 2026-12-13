@@ -134,7 +134,7 @@ vistas de error, no autenticación.
 | `Auth/AuthenticationTest` | Login válido, password incorrecta, **cuenta inactiva no se autentica** y logout |
 | `Auth/LoginRedirectTest` | Admin/Vendedor/Cajero → `/dashboard`, Inventario → `/admin/inventario`, `intended()`, expulsión de cuenta desactivada con sesión abierta, usuario sin rol |
 | `Auth/LoginValidationTest` | Directivas Alpine presentes, error de servidor y preservación de `old()` |
-| `InventarioAccessTest` | Admin e Inventario entran; Vendedor, Cajero, Cliente y sin rol reciben 403; **el 403 queda en `logs_auditoria`** y el acceso permitido no genera log |
+| `InventarioAccessTest` | Admin e Inventario entran; Vendedor, Cajero y sin rol reciben 403; **el 403 queda en `logs_auditoria`** y el acceso permitido no genera log |
 | `MensajesContextualesTest` | Los 5 mensajes (403 inventario, 403 sin rol, cuenta desactivada, credenciales inválidas, rate limit) son distintos entre sí |
 | `AuditoriaLoginTest` | `login`, `logout` y `login_fallido` con `login_intentado`, sin exponer la contraseña |
 

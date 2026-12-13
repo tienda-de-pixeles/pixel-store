@@ -48,7 +48,9 @@ producción depende de T01 y T40
 | **Vendedor** | `/dashboard` |
 | **Cajero** | `/dashboard` |
 | **Inventario** | `/admin/inventario` (su módulo) |
-| **Cliente** | `/dashboard` (solo catálogo y sus cotizaciones) |
+
+> Los clientes no tienen cuenta ni panel: compran en el catálogo y consultan su
+> pedido con número + token.
 
 **Sesión**: la barra superior muestra la versión y la fecha (`v1.0 · dd/mm/aaaa`).
 El bloque inferior del sidebar muestra el usuario y su rol, con el enlace
@@ -228,7 +230,7 @@ efectivo); el servidor rechaza la venta si la suma de pagos no cubre el total.
 | Admin | 100 % |
 | Vendedor | 10 % |
 | Cajero | 5 % |
-| Inventario / Cliente | 0 % |
+| Inventario | 0 % |
 
 - Si el valor supera el máximo, el descuento **no se aplica**, el total vuelve al
   original y aparece **Descuento requiere autorización de administrador.** con el
@@ -494,7 +496,7 @@ El archivo queda en el disco privado del servidor: se descarga solo desde
 **Entrada**: sidebar → **Inventario** (`/admin/inventario`).
 
 > **Acceso exclusivo**: además de la sesión, exige el permiso `ver inventario`.
-> Admin e Inventario entran; Vendedor, Cajero y Cliente reciben **403** y el
+> Admin e Inventario entran; Vendedor y Cajero reciben **403** y el
 > intento queda auditado.
 
 ### 10.1 Indicadores

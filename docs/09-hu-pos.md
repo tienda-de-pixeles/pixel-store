@@ -179,7 +179,7 @@ Throttle: **60 requests/minuto**. Respuesta:
 | Registrar devolución | `crear devoluciones` |
 
 Límite de descuento por rol (`roles.descuento_maximo`, HU 5.10): Admin 100 %,
-Vendedor 10 %, Cajero 5 %, Inventario/Cliente 0 %. Superarlo sin autorización
+Vendedor 10 %, Cajero 5 %, Inventario 0 %. Superarlo sin autorización
 → **422**; con `autorizacion_id` válida se aplica y queda `autorizado_por`.
 
 ---

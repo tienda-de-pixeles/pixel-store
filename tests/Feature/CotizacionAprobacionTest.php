@@ -235,10 +235,11 @@ class CotizacionAprobacionTest extends TestCase
     {
         $cotizacion = $this->solicitudWeb();
 
-        $cliente = User::factory()->create();
-        $cliente->assignRole('Cliente');
+        // Inventario no tiene 'editar cotizaciones'.
+        $inventario = User::factory()->create();
+        $inventario->assignRole('Inventario');
 
-        $this->actingAs($cliente)
+        $this->actingAs($inventario)
             ->post(route('admin.cotizaciones.aprobar', $cotizacion), ['descuento' => 0])
             ->assertForbidden();
 

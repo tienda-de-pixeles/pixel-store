@@ -369,7 +369,7 @@ Usado para:
 
    | Rol | Panel home |
    |---|---|
-   | Admin / Vendedor / Cajero / Cliente | `/dashboard` |
+   | Admin / Vendedor / Cajero | `/dashboard` |
    | Inventario (sin Admin) | `/admin/inventario` |
 
    La regla es `hasRole('Inventario') && ! hasRole('Admin')`: un usuario con varios roles que incluya `Admin` siempre aterriza en `/dashboard`.

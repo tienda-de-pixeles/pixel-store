@@ -86,12 +86,13 @@ class CotizacionTest extends TestCase
         $this->assertDatabaseHas('cotizaciones', ['nombre_cliente' => 'Cliente Demo']);
     }
 
-    public function test_cliente_no_puede_crear_cotizacion(): void
+    public function test_rol_sin_permiso_no_puede_crear_cotizacion(): void
     {
-        $cliente = User::factory()->create();
-        $cliente->assignRole('Cliente');
+        // Inventario no tiene 'crear cotizaciones'.
+        $inventario = User::factory()->create();
+        $inventario->assignRole('Inventario');
 
-        $response = $this->actingAs($cliente)
+        $response = $this->actingAs($inventario)
             ->post(route('admin.cotizaciones.store'), $this->datosValidos());
 
         $response->assertForbidden();

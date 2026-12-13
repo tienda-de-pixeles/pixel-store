@@ -46,7 +46,30 @@
             </div>
             <div>
                 <dt class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Email</dt>
-                <dd class="mt-1 font-body-md text-body-md text-on-surface">{{ $usuario->email }}</dd>
+                <dd class="mt-1 flex flex-wrap items-center gap-2 font-body-md text-body-md text-on-surface">
+                    <span>{{ $usuario->email }}</span>
+                    @if ($usuario->hasVerifiedEmail())
+                        <span class="inline-flex items-center gap-1.5 rounded-obsidian border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 font-label-sm text-label-sm uppercase tracking-[0.14em] text-emerald-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                            Verificado
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 rounded-obsidian border border-amber-500/25 bg-amber-500/10 px-2 py-1 font-label-sm text-label-sm uppercase tracking-[0.14em] text-amber-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                            Sin verificar
+                        </span>
+                        @can('editar usuarios')
+                            <form method="POST" action="{{ route('admin.usuarios.verificar-email', $usuario) }}"
+                                  onsubmit="return confirm('¿Marcar el correo de {{ $usuario->name }} como verificado?')" class="inline">
+                                @csrf
+                                <button type="submit"
+                                        class="rounded-obsidian font-label-sm text-label-sm uppercase tracking-[0.14em] text-secondary transition hover:text-on-surface">
+                                    Marcar verificado
+                                </button>
+                            </form>
+                        @endcan
+                    @endif
+                </dd>
             </div>
             <div>
                 <dt class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Teléfono</dt>

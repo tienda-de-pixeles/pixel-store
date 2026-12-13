@@ -102,6 +102,9 @@ class UserController extends Controller
                 'telefono' => $datos['telefono'] ?? null,
                 'nit_ci' => $datos['nit_ci'] ?? null,
                 'activo' => (bool) ($datos['activo'] ?? true),
+                // El alta la hace un admin: la cuenta nace verificada para que
+                // el empleado entre al panel aunque el correo no esté operativo.
+                'email_verified_at' => now(),
             ]);
             $user->syncRoles($request->validated('roles'));
         });
@@ -236,6 +239,29 @@ class UserController extends Controller
         return redirect()
             ->route('admin.usuarios.index')
             ->with('success', "Usuario '{$user->name}' activado exitosamente.");
+    }
+
+    /**
+     * Marca el correo del usuario como verificado sin pasar por el enlace.
+     *
+     * Sirve de rescate cuando el envío de correos no está disponible: sin
+     * esto, un usuario sin verificar no puede entrar al panel.
+     */
+    public function verificarEmail(User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()
+                ->route('admin.usuarios.show', $user)
+                ->with('success', 'El correo del usuario ya estaba verificado.');
+        }
+
+        $user->markEmailAsVerified();
+
+        return redirect()
+            ->route('admin.usuarios.show', $user)
+            ->with('success', "Correo de '{$user->name}' marcado como verificado.");
     }
 
     /**

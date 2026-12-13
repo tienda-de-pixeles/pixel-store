@@ -56,16 +56,16 @@ class ReportePdfTest extends TestCase
         );
     }
 
-    public function test_pdf_no_permite_vendedor(): void
+    public function test_pdf_no_permite_cajero(): void
     {
-        // Cliente no tiene el permiso 'ver reportes'.
-        $cliente = User::factory()->create([
+        // Cajero no tiene el permiso 'ver reportes'.
+        $cajero = User::factory()->create([
             'email_verified_at' => now(),
             'activo' => true,
         ]);
-        $cliente->assignRole('Cliente');
+        $cajero->assignRole('Cajero');
 
-        $response = $this->actingAs($cliente)->get(route('admin.reportes.pdf', [
+        $response = $this->actingAs($cajero)->get(route('admin.reportes.pdf', [
             'tipo' => 'vendedor',
             'desde' => '2026-03-01',
             'hasta' => '2026-03-31',

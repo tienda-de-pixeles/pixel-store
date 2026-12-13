@@ -85,9 +85,9 @@ class RoleSeeder extends Seeder
             'usar compatibilidad',
         ]);
 
-        // Cliente
-        $cliente = Role::firstOrCreate(['name' => 'Cliente', 'guard_name' => 'web']);
-        $cliente->syncPermissions(['ver cotizaciones', 'usar compatibilidad']);
+        // Los clientes NO son usuarios del sistema: compran desde el catálogo
+        // público y consultan su pedido con número + token. Por eso no existe
+        // un rol 'Cliente'.
 
         // Límite de descuento autorizado por rol (HU-5.10).
         $descuentos = [
@@ -95,7 +95,6 @@ class RoleSeeder extends Seeder
             'Vendedor' => 10,
             'Cajero' => 5,
             'Inventario' => 0,
-            'Cliente' => 0,
         ];
 
         foreach ($descuentos as $nombre => $maximo) {

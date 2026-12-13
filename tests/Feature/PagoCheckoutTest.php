@@ -186,7 +186,10 @@ class PagoCheckoutTest extends TestCase
 
     public function test_con_tarjeta_elegida_se_redirige_al_proveedor_aunque_haya_qr(): void
     {
-        config(['pagos.pagosya.ambiente' => 'produccion']);
+        config([
+            'pagos.pagosya.ambiente' => 'produccion',
+            'pagos.tarjeta_habilitada' => true,
+        ]);
 
         Http::fake([
             self::URL_PROD => Http::response([
@@ -385,11 +388,12 @@ class PagoCheckoutTest extends TestCase
         $this->get($this->urlForm($venta))
             ->assertOk()
             ->assertSee('QR')
-            ->assertDontSee('Tarjeta crédito / débito')
+            ->assertSee('Tarjeta crédito / débito')
+            ->assertSee('No disponible')
             ->assertDontSee('Modo simulación');
     }
 
-    public function test_el_boton_de_tarjeta_se_muestra_si_se_habilita(): void
+    public function test_el_boton_de_tarjeta_queda_habilitado_si_el_cobro_funciona(): void
     {
         config(['pagos.tarjeta_habilitada' => true]);
 
@@ -398,7 +402,32 @@ class PagoCheckoutTest extends TestCase
         $this->get($this->urlForm($venta))
             ->assertOk()
             ->assertSee('Tarjeta crédito / débito')
-            ->assertSee('QR');
+            ->assertDontSee('No disponible');
+    }
+
+    public function test_sin_cobro_con_tarjeta_el_post_de_tarjeta_muestra_el_qr(): void
+    {
+        config(['pagos.pagosya.ambiente' => 'produccion']);
+
+        Http::fake([
+            self::URL_PROD => Http::response([
+                'checkout_id' => 'chk_sin_tarjeta',
+                'checkout_url' => 'https://checkout.pagosya.test/chk_sin_tarjeta',
+                'status' => 'pending',
+                'qr' => ['data_url' => 'data:image/png;base64,iVBORw0KGgo='],
+            ], 201),
+        ]);
+
+        $venta = $this->crearPedido();
+
+        $this->post($this->urlPagar($venta), ['metodo' => 'tarjeta'])
+            ->assertOk()
+            ->assertSee('data:image/png;base64,iVBORw0KGgo=', false);
+
+        $this->assertDatabaseHas('pagos', [
+            'venta_id' => $venta->id,
+            'metodo' => 'QR',
+        ]);
     }
 
     public function test_un_proveedor_distinto_en_produccion_responde_404(): void

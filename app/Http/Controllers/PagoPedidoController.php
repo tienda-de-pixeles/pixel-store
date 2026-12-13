@@ -59,7 +59,7 @@ class PagoPedidoController extends Controller
 
         // Elección del comprador en la pantalla de pago. Sin elección manda la
         // pasarela, que es lo que hacía la tienda antes de ofrecer las dos vías.
-        $metodo = $this->metodoElegido($request);
+        $metodo = $this->metodoElegido($request, $pasarela);
 
         if (! $this->esSimulado()) {
             return $this->iniciarCheckout($venta, $token, $pasarela, $metodo);
@@ -459,13 +459,24 @@ class PagoPedidoController extends Controller
      *
      * PagosYa no acepta la vía en el cuerpo del checkout: la página del
      * proveedor muestra las dos. Acá solo decide si el QR se pinta en la
-     * tienda o si el comprador sale al proveedor.
+     * tienda o si el comprador sale al proveedor. La tarjeta se acepta solo
+     * cuando está disponible, porque el botón muestra «No disponible».
      */
-    private function metodoElegido(Request $request): string
+    private function metodoElegido(Request $request, PasarelaPago $pasarela): string
     {
         $metodo = strtolower(trim((string) $request->input('metodo', '')));
 
-        return $metodo === 'tarjeta' ? 'tarjeta' : 'qr';
+        return $metodo === 'tarjeta' && $this->tarjetaCobrable($pasarela) ? 'tarjeta' : 'qr';
+    }
+
+    /**
+     * La pasarela de QR también cobra tarjeta, pero esa integración sigue en
+     * pausa. Se cobra tarjeta cuando es la única vía (Stripe) o cuando
+     * `PAGOS_TARJETA` indica que el cobro funciona.
+     */
+    private function tarjetaCobrable(PasarelaPago $pasarela): bool
+    {
+        return $pasarela->metodo() !== 'QR' || (bool) config('pagos.tarjeta_habilitada');
     }
 
     private function esSimulado(): bool

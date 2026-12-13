@@ -10,9 +10,9 @@
     $pendiente = $venta->estado === 'Pendiente';
     // La pasarela dice qué cobra: PagosYa cobra QR y Stripe cobra tarjeta.
     $tieneQr = $pasarela->metodo() === 'QR';
-    // Cobro con tarjeta en pausa (config/pagos.php). Igual se muestra cuando la
-    // pasarela no cobra QR: es la única forma de pagar.
-    $tieneTarjeta = ! $tieneQr || (bool) config('pagos.tarjeta_habilitada');
+    // El botón de tarjeta se ve siempre, pero solo se puede elegir si el cobro
+    // funciona (`config/pagos.php`). Si no, muestra la nota «No disponible».
+    $tarjetaCobrable = ! $tieneQr || (bool) config('pagos.tarjeta_habilitada');
 @endphp
 
 <div class="mx-auto max-w-2xl space-y-6">
@@ -53,16 +53,20 @@
 
                 <fieldset>
                     <legend class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">
-                        {{ $tieneQr && $tieneTarjeta ? 'Elegí cómo pagar' : 'Cómo pagar' }}
+                        {{ $tieneQr ? 'Elegí cómo pagar' : 'Cómo pagar' }}
                     </legend>
 
-                    <div class="mt-3 grid grid-cols-1 gap-3 {{ $tieneQr && $tieneTarjeta ? 'sm:grid-cols-2' : '' }}">
-                        @if ($tieneTarjeta)
-                            <button type="submit" name="metodo" value="tarjeta"
-                                    class="flex flex-col items-center justify-center gap-1 rounded-obsidian-lg border border-outline-variant/40 bg-surface-container-low px-4 py-3.5 text-center transition hover:border-primary-container/60 hover:bg-primary-container/[0.06] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-container/60">
-                                <span class="font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface">Tarjeta crédito / débito</span>
-                            </button>
-                        @endif
+                    <div class="mt-3 grid grid-cols-1 gap-3 {{ $tieneQr ? 'sm:grid-cols-2' : '' }}">
+                        <button type="submit" name="metodo" value="tarjeta"
+                                @disabled(! $tarjetaCobrable)
+                                class="flex flex-col items-center justify-center gap-1 rounded-obsidian-lg border px-4 py-3.5 text-center transition {{ $tarjetaCobrable
+                                    ? 'border-outline-variant/40 bg-surface-container-low hover:border-primary-container/60 hover:bg-primary-container/[0.06] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-container/60'
+                                    : 'cursor-not-allowed border-outline-variant/25 bg-transparent' }}">
+                            <span class="font-label-md text-label-md uppercase tracking-[0.14em] {{ $tarjetaCobrable ? 'text-on-surface' : 'text-outline' }}">Tarjeta crédito / débito</span>
+                            @unless ($tarjetaCobrable)
+                                <span class="font-label-sm text-label-sm uppercase tracking-[0.14em] text-outline">No disponible</span>
+                            @endunless
+                        </button>
 
                         @if ($tieneQr)
                             <button type="submit" name="metodo" value="qr"

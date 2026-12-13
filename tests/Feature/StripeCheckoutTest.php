@@ -123,9 +123,12 @@ class StripeCheckoutTest extends TestCase
         $venta = $this->crearPedido();
 
         // El comprador elige la vía de pago sin ver la marca de la pasarela.
+        // Con Stripe la tarjeta es la única vía: se puede pagar, sin la nota
+        // de «No disponible».
         $this->get($this->urlForm($venta))
             ->assertOk()
             ->assertSee('Tarjeta crédito / débito')
+            ->assertDontSee('No disponible')
             ->assertDontSee('Stripe')
             ->assertDontSee('PagosYa');
     }

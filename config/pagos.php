@@ -34,10 +34,9 @@ return [
 
     'proveedor' => env('PAGOS_PROVEEDOR'),
 
-    // Cobro con tarjeta en pausa: la pantalla de pago solo ofrece QR aunque la
-    // pasarela también cobre tarjeta. Se habilita con PAGOS_TARJETA=true.
-    // Cuando la pasarela no cobra QR (Stripe) el botón de tarjeta se muestra
-    // igual, porque es la única vía de pago.
+    // ¿El cobro con tarjeta funciona? Hoy no: sigue en pausa, así que el botón
+    // se ve deshabilitado y con la nota «No disponible». Poner
+    // PAGOS_TARJETA=true cuando la pasarela habilite el cobro con tarjeta.
     'tarjeta_habilitada' => filter_var(env('PAGOS_TARJETA', false), FILTER_VALIDATE_BOOLEAN),
 
     'stripe' => [

@@ -201,12 +201,12 @@ aunque el proveedor haya respondido por WhatsApp.
 | Autenticación | `Authorization: Bearer <API key>`; pruebas `sk_test_…`, producción `pk_live_…` |
 | Checkout (producción) | `POST https://nbjwpakpimrqfocsxkda.supabase.co/functions/v1/create-external-checkout` |
 | Checkout (sandbox) | `POST …/functions/v1/sandbox-create-checkout` — solo acepta `sk_test_…` |
-| Cuerpo | `amount`, `currency` (BOB), `order_id` (≤120, `[A-Za-z0-9._-]`), `success_url`, `cancel_url`, `metadata`, `expiration_minutes` |
+| Cuerpo | `amount`, `currency` (BOB), `order_id` (≤120, `[A-Za-z0-9._-]`), `success_url`, `cancel_url`, `expiration_minutes` (máx. 5). **Sin `metadata`**: no está en el contrato y el endpoint puede rechazar el cuerpo |
 | Respuesta útil | `checkout_id`, `checkout_url`, `status_url`, `status`, `expires_at`, `qr.data_url`, `qr.branded` |
 | Estados | `pending` · `processing` · `completed` · `expired` · `failed` · `cancelled`; solo `completed` acredita |
 | Webhook | `checkout.completed`, firma `X-PagosYa-Signature`; el secreto es **distinto** de la API key |
 | Límite | 60 req/min por clave; `429` con `Retry-After` |
-| Vigencia | Producción: máximo 5 min (`expires_at` manda). Sandbox: 5–1.440 min |
+| Vigencia | Producción: máximo 5 min (`expires_at` manda). Sandbox: 5–1.440 min. `expires_at` se guarda en `pagos.expira_en` y se muestra junto al QR |
 | Errores | `400` inválido · `401` clave · `402` comisión vencida · `409` `DUPLICATE_ORDER_ID` · `413` payload · `429` límite · `503` facturación |
 
 **Límites del sandbox que afectan al cronograma:**

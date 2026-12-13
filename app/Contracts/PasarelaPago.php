@@ -49,9 +49,14 @@ interface PasarelaPago
      * entrega el QR en su lugar (dentro de `qr`). Quien llama redirige solo si
      * hay URL; si no, muestra el QR.
      *
+     * `expires_at` es el vencimiento del checkout tal como lo informa el
+     * proveedor (texto ISO 8601) o null si no lo devuelve: se guarda en
+     * `pagos.expira_en` para mostrarlo junto al QR.
+     *
      * @return array{
      *     checkout_url: string,
      *     checkout_id: string,
+     *     expires_at?: ?string,
      *     qr: array{imagen: ?string, codigo: ?string, aviso: ?string}|null
      * }
      *

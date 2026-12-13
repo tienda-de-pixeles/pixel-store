@@ -67,6 +67,7 @@ class PagosYaService implements PasarelaPago
      * @return array{
      *     checkout_url: string,
      *     checkout_id: string,
+     *     expires_at: ?string,
      *     qr: array{imagen: ?string, codigo: ?string, aviso: ?string}|null
      * }
      *
@@ -107,8 +108,23 @@ class PagosYaService implements PasarelaPago
             );
         }
 
+        // Un `order_id` repetido con un checkout todavía abierto: el proveedor
+        // no crea otro, lo rechaza. Se avisa con el mensaje del comprador para
+        // que consulte el intento anterior en vez de "fallar" sin explicación.
+        if ($respuesta->status() === 409) {
+            Log::warning('PagosYa rechazó el checkout por order_id duplicado.', [
+                'venta_id' => $venta->id,
+                'cuerpo' => $respuesta->json(),
+            ]);
+
+            throw new DomainException(
+                'Ya hay un cobro abierto para este pedido. Esperá un minuto y volvé a consultar el estado.'
+            );
+        }
+
         $checkoutUrl = trim((string) ($respuesta->json('checkout_url') ?? ''));
         $checkoutId = trim((string) ($respuesta->json('checkout_id') ?? $respuesta->json('id') ?? ''));
+        $expira = $this->vencimientoDeLaRespuesta($respuesta->json());
         $qr = $this->qrDeLaRespuesta($respuesta->json());
 
         // Sin URL ni QR no hay forma de que el comprador pague: es un error del
@@ -126,7 +142,29 @@ class PagosYaService implements PasarelaPago
             );
         }
 
-        return ['checkout_url' => $checkoutUrl, 'checkout_id' => $checkoutId, 'qr' => $qr];
+        return [
+            'checkout_url' => $checkoutUrl,
+            'checkout_id' => $checkoutId,
+            'expires_at' => $expira,
+            'qr' => $qr,
+        ];
+    }
+
+    /**
+     * `expires_at` del checkout: es el vencimiento real del QR (5 minutos en
+     * producción). Se devuelve como texto tal como llega; quien llama lo
+     * convierte a fecha. Si el proveedor no lo manda, queda null.
+     */
+    private function vencimientoDeLaRespuesta(mixed $datos): ?string
+    {
+        if (! is_array($datos)) {
+            return null;
+        }
+
+        $anidado = is_array($datos['data'] ?? null) ? $datos['data'] : [];
+        $valor = trim((string) ($datos['expires_at'] ?? $anidado['expires_at'] ?? ''));
+
+        return $valor !== '' ? $valor : null;
     }
 
     /**
@@ -269,7 +307,8 @@ class PagosYaService implements PasarelaPago
             'order_id' => ReferenciaPedido::para($venta->id),
             'success_url' => $retorno,
             'cancel_url' => $retornoCancelado,
-            'metadata' => ['venta_id' => $venta->id],
+            // Solo lo documentado por PagosYa: `metadata` no está en el contrato
+            // y el endpoint puede rechazar la solicitud por un campo de más.
             'expiration_minutes' => self::VIGENCIA_MINUTOS,
         ];
     }

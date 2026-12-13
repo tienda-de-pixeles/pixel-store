@@ -13,9 +13,11 @@ use App\Services\StripeService;
 use App\Services\VentaService;
 use App\Support\Pagos\EntornoPagos;
 use App\Support\Pagos\EstadoCheckout;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * Pago en línea del pedido web (HU-3.4) y vuelta del checkout (T04).
@@ -106,9 +108,23 @@ class PagoPedidoController extends Controller
      * Si la pasarela devuelve QR se muestra en la propia tienda, aunque también
      * traiga `checkout_url`; el comprador vuelve a consultar el estado con la
      * ruta de retorno. Solo se redirige al proveedor cuando no hay QR.
+     *
+     * Antes de crear nada se concilia el intento anterior (ver
+     * {@see reconciliarCheckoutPendiente()}): un pedido nunca queda con dos QR
+     * pagables al mismo tiempo.
      */
     private function iniciarCheckout(Venta $venta, string $token, PasarelaPago $pasarela): View|RedirectResponse
     {
+        $previo = $this->checkoutPendiente($venta, $pasarela);
+
+        if ($previo !== null) {
+            $reanudado = $this->reconciliarCheckoutPendiente($venta, $token, $pasarela, $previo);
+
+            if ($reanudado !== null) {
+                return $reanudado;
+            }
+        }
+
         try {
             $checkout = $pasarela->crearCheckout($venta, $token);
         } catch (DomainException $e) {
@@ -128,6 +144,7 @@ class PagoPedidoController extends Controller
                 'referencia' => $checkout['checkout_id'],
                 'proveedor' => $pasarela->proveedor(),
                 'estado_externo' => null,
+                'expira_en' => $this->fechaDeVencimiento($checkout['expires_at'] ?? null),
             ]
         );
 
@@ -140,10 +157,148 @@ class PagoPedidoController extends Controller
                 'token' => $token,
                 'pasarela' => $pasarela,
                 'qr' => $checkout['qr'],
+                'vence_en' => $venta->pagos()->latest('id')->first()?->expira_en,
             ]);
         }
 
         return redirect()->away($checkout['checkout_url']);
+    }
+
+    /**
+     * Pago `Pendiente` del pedido que ya apunta a un checkout de esta pasarela.
+     *
+     * Si existe, volver a "pagar" no puede crear otro checkout: el `order_id`
+     * es fijo por pedido (`pixel-pedido-{id}`), así que un segundo checkout
+     * sería otro QR pagable del mismo pedido. Un pago sin `referencia` (por
+     * ejemplo una transferencia esperando aprobación) no cuenta.
+     */
+    private function checkoutPendiente(Venta $venta, PasarelaPago $pasarela): ?Pago
+    {
+        if ($pasarela->proveedor() !== PagosYaService::PROVEEDOR) {
+            return null;
+        }
+
+        $pago = $venta->pagos()
+            ->where('estado', 'Pendiente')
+            ->where('proveedor', $pasarela->proveedor())
+            ->whereNotNull('referencia')
+            ->latest('id')
+            ->first();
+
+        if ($pago === null || trim((string) $pago->referencia) === '') {
+            return null;
+        }
+
+        return $pago;
+    }
+
+    /**
+     * Reconcilia el checkout pendiente antes de cobrar de nuevo.
+     *
+     * - `completed` → no se crea nada: el banco ya cobró y falta el webhook.
+     * - `pending` / `processing` → se reutiliza el mismo `checkout_id`: se repite
+     *   el POST con el mismo `order_id`, que devuelve el QR de ese checkout y no
+     *   uno nuevo. El comprador ve el mismo código.
+     * - `expired` / `failed` / `cancelled` → el intento anterior ya no se puede
+     *   pagar; se deja seguir para emitir uno nuevo.
+     * - Estado desconocido o consulta caída → no se crea nada: emitir otro QR
+     *   con un cobro sin confirmar es peor que pedirle al comprador que espere.
+     *
+     * Devuelve la vista a mostrar, o null cuando hay que crear el checkout.
+     */
+    private function reconciliarCheckoutPendiente(
+        Venta $venta,
+        string $token,
+        PasarelaPago $pasarela,
+        Pago $pago
+    ): ?View {
+        $referencia = trim((string) $pago->referencia);
+
+        try {
+            $estado = $pasarela->consultarEstado($referencia);
+        } catch (DomainException $e) {
+            Log::warning('No se pudo reconciliar el checkout pendiente antes de cobrar.', [
+                'venta_id' => $venta->id,
+                'checkout_id' => $referencia,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->vistaEstado(
+                $venta,
+                'sin_cambios',
+                'Ya hay un cobro abierto para este pedido y no pudimos confirmar su estado. '
+                .'No pagues de nuevo: volvé a entrar en unos minutos o escribinos con el número de pedido.'
+            );
+        }
+
+        $pago->update([
+            'proveedor' => $pasarela->proveedor(),
+            'estado_externo' => $estado->estado === '' ? null : substr($estado->estado, 0, 40),
+        ]);
+
+        if ($estado->acredita()) {
+            Log::warning('Se pidió pagar un pedido cuyo checkout ya está completed.', [
+                'venta_id' => $venta->id,
+                'checkout_id' => $referencia,
+            ]);
+
+            return $this->vistaEstado(
+                $venta,
+                'sin_cambios',
+                'El banco ya confirmó el pago de este pedido: no hace falta pagar de nuevo. '
+                .'Estamos registrando la acreditación.'
+            );
+        }
+
+        if (in_array($estado->estado, [EstadoCheckout::PENDIENTE, EstadoCheckout::PROCESANDO], true)) {
+            Log::info('Se reutiliza el checkout pendiente del pedido.', [
+                'venta_id' => $venta->id,
+                'checkout_id' => $referencia,
+                'estado' => $estado->estado,
+            ]);
+
+            return null;
+        }
+
+        if (! $estado->esConocido()) {
+            return $this->vistaEstado(
+                $venta,
+                'sin_cambios',
+                'No pudimos confirmar el estado del cobro anterior. '
+                .'No pagues de nuevo: volvé a entrar en unos minutos.',
+                $this->urlReintento($venta, $token)
+            );
+        }
+
+        // Vencido, fallido o cancelado: ese checkout ya no se puede pagar.
+        return null;
+    }
+
+    /**
+     * Convierte el `expires_at` del proveedor en fecha local. Un valor raro no
+     * rompe el cobro: solo deja el pago sin vencimiento visible.
+     *
+     * El proveedor manda ISO 8601 en UTC y la columna guarda hora local sin
+     * zona: sin la conversión, el vencimiento que ve el comprador se corre.
+     */
+    private function fechaDeVencimiento(mixed $valor): ?Carbon
+    {
+        $texto = trim((string) $valor);
+
+        if ($texto === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($texto)->setTimezone((string) config('app.timezone'));
+        } catch (Throwable $e) {
+            Log::warning('PagosYa devolvió un expires_at ilegible.', [
+                'expires_at' => $texto,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     /**

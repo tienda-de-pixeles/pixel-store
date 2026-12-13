@@ -64,7 +64,12 @@ despliegues siguen funcionando.
    `pago_eventos` (T02 y T44). El checkout lo crea `PagosYaService` y
    `pedido.pagar` muestra el QR dentro de la tienda (`catalogo/pago-qr`), aunque
    el proveedor también devuelva `checkout_url`; solo redirige cuando la pasarela
-   no trae QR. El webhook exige que el **monto y la
+   no trae QR. La pantalla muestra el vencimiento que informa el proveedor
+   (`expires_at`, guardado en `pagos.expira_en`): 5 minutos. Si el pedido ya
+   tiene un checkout pendiente, no se emite otro: se concilia su estado y, si
+   sigue vigente, se repite el POST con el mismo `order_id` para mostrar ese
+   mismo QR; un checkout `completed` no se vuelve a cobrar. El cuerpo al
+   proveedor lleva solo los campos de su contrato (sin `metadata`). El webhook exige que el **monto y la
    moneda** del evento coincidan con el pedido antes de acreditar. La consulta de
    estado (`PagosYaService::consultarEstado`, T03) cubre el caso en que el
    webhook no llega: devuelve el estado del checkout con su monto y moneda, y

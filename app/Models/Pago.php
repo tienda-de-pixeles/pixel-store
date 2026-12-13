@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Pago de una venta (tabla canónica `pagos`).
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $referencia Referencia externa (checkout_id del proveedor)
  * @property string|null $proveedor Proveedor externo (pagosya); null si no pasó por pasarela
  * @property string|null $estado_externo Último estado informado por el proveedor
+ * @property Carbon|null $expira_en Vencimiento del checkout informado por el proveedor
  */
 class Pago extends Model
 {
@@ -30,11 +32,12 @@ class Pago extends Model
 
     protected $fillable = [
         'venta_id', 'monto', 'metodo', 'estado', 'referencia',
-        'proveedor', 'estado_externo',
+        'proveedor', 'estado_externo', 'expira_en',
     ];
 
     protected $casts = [
         'monto' => 'decimal:2',
+        'expira_en' => 'datetime',
     ];
 
     /**

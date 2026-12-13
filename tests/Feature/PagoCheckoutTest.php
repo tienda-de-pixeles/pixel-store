@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Pago;
 use App\Models\Venta;
 use App\Support\Pagos\ReferenciaPedido;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -19,6 +21,8 @@ class PagoCheckoutTest extends TestCase
 
     private const URL_PROD = 'https://api.pagosya.test/functions/v1/create-external-checkout';
 
+    private const URL_ESTADO = 'https://sandbox.pagosya.test/functions/v1/get-checkout-status';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,6 +35,7 @@ class PagoCheckoutTest extends TestCase
             'pagos.pagosya.moneda' => 'BOB',
             'pagos.pagosya.urls.sandbox' => self::URL_SANDBOX,
             'pagos.pagosya.urls.produccion' => self::URL_PROD,
+            'pagos.pagosya.urls.estado' => self::URL_ESTADO,
         ]);
     }
 
@@ -55,7 +60,9 @@ class PagoCheckoutTest extends TestCase
                 && (float) $request['amount'] === 100.0
                 && $request['currency'] === 'BOB'
                 && $request['order_id'] === ReferenciaPedido::para($venta->id)
-                && $request['metadata']['venta_id'] === $venta->id
+                // `metadata` no está en el contrato de PagosYa: no se envía.
+                && ! isset($request['metadata'])
+                && $request['expiration_minutes'] === 5
                 && $request['success_url'] === route('pedido.pago.retorno', [
                     'venta' => $venta->id,
                     'token' => $venta->token_confirmacion,
@@ -177,6 +184,127 @@ class PagoCheckoutTest extends TestCase
         $this->assertSame('Pendiente', $venta->fresh()->estado);
     }
 
+    public function test_el_qr_muestra_y_guarda_la_hora_de_vencimiento(): void
+    {
+        config(['pagos.pagosya.ambiente' => 'produccion']);
+
+        $imagen = 'data:image/png;base64,iVBORw0KGgo=';
+        $vence = '2026-12-13T20:35:00.000Z';
+
+        Http::fake([
+            self::URL_PROD => Http::response([
+                'checkout_id' => 'chk_vence',
+                'status' => 'pending',
+                'expires_at' => $vence,
+                'qr' => ['data_url' => $imagen],
+            ], 201),
+        ]);
+
+        $venta = $this->crearPedido();
+
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee($imagen, false)
+            ->assertSee('El código vence a las');
+
+        $pago = $venta->fresh()->pagos()->firstOrFail();
+
+        $this->assertNotNull($pago->expira_en);
+        $this->assertTrue($pago->expira_en->equalTo(Carbon::parse($vence)));
+    }
+
+    public function test_no_crea_otro_checkout_si_el_anterior_ya_se_completo(): void
+    {
+        $venta = $this->crearPedido();
+        $this->registrarPago($venta, 'chk_previo');
+
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response([
+                'checkout_id' => 'chk_previo',
+                'status' => 'completed',
+                'amount' => 100,
+                'currency' => 'BOB',
+            ]),
+        ]);
+
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee('no hace falta pagar de nuevo')
+            ->assertDontSee('No pudimos iniciar el pago');
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'create-checkout'));
+
+        $this->assertSame('chk_previo', $venta->fresh()->pagos()->firstOrFail()->referencia);
+        $this->assertSame('Pendiente', $venta->fresh()->estado);
+    }
+
+    public function test_reutiliza_el_mismo_checkout_si_el_anterior_sigue_vigente(): void
+    {
+        $venta = $this->crearPedido();
+        $this->registrarPago($venta, 'chk_vivo');
+
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response([
+                'checkout_id' => 'chk_vivo',
+                'status' => 'pending',
+                'amount' => 100,
+                'currency' => 'BOB',
+            ]),
+            self::URL_SANDBOX => Http::response([
+                'checkout_id' => 'chk_vivo',
+                'status' => 'pending',
+                'qr_code' => 'PAGOSYA-SANDBOX:abc:NON_PAYABLE',
+            ], 201),
+        ]);
+
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee('PAGOSYA-SANDBOX:abc:NON_PAYABLE');
+
+        // El POST de respaldo lleva el mismo order_id: no hay un segundo cobro.
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::URL_SANDBOX
+            && $request['order_id'] === ReferenciaPedido::para($venta->id));
+
+        $this->assertDatabaseCount('pagos', 1);
+        $this->assertSame('chk_vivo', $venta->fresh()->pagos()->firstOrFail()->referencia);
+    }
+
+    public function test_emite_un_checkout_nuevo_si_el_anterior_vencio(): void
+    {
+        $venta = $this->crearPedido();
+        $this->registrarPago($venta, 'chk_vencido');
+
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response([
+                'checkout_id' => 'chk_vencido',
+                'status' => 'expired',
+            ]),
+            self::URL_SANDBOX => Http::response([
+                'checkout_id' => 'chk_nuevo',
+                'status' => 'pending',
+                'qr_code' => 'PAGOSYA-SANDBOX:nuevo:NON_PAYABLE',
+            ], 201),
+        ]);
+
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee('PAGOSYA-SANDBOX:nuevo:NON_PAYABLE');
+
+        $this->assertDatabaseCount('pagos', 1);
+        $this->assertSame('chk_nuevo', $venta->fresh()->pagos()->firstOrFail()->referencia);
+    }
+
+    public function test_un_order_id_duplicado_avisa_al_comprador(): void
+    {
+        Http::fake([
+            self::URL_SANDBOX => Http::response(['error' => 'DUPLICATE_ORDER_ID'], 409),
+        ]);
+
+        $this->post($this->urlPagar($this->crearPedido()))
+            ->assertOk()
+            ->assertSee('Ya hay un cobro abierto para este pedido');
+    }
+
     public function test_un_checkout_sin_url_ni_qr_no_se_acepta(): void
     {
         Http::fake([
@@ -257,6 +385,18 @@ class PagoCheckoutTest extends TestCase
         return route('pedido.pagar.form', [
             'venta' => $venta->id,
             'token' => $venta->token_confirmacion,
+        ]);
+    }
+
+    private function registrarPago(Venta $venta, string $checkoutId): void
+    {
+        Pago::create([
+            'venta_id' => $venta->id,
+            'monto' => $venta->total,
+            'metodo' => 'QR',
+            'estado' => 'Pendiente',
+            'referencia' => $checkoutId,
+            'proveedor' => 'pagosya',
         ]);
     }
 

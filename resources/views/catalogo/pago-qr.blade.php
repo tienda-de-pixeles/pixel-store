@@ -10,6 +10,7 @@
     $imagen = $qr['imagen'] ?? null;
     $codigo = $qr['codigo'] ?? null;
     $aviso = $qr['aviso'] ?? null;
+    $vence = $vence_en ?? null;
 @endphp
 
 <div class="mx-auto max-w-2xl space-y-6">
@@ -33,6 +34,14 @@
                 {{ \App\Support\Dinero::formatear((float) $venta->total) }}
             </span>
         </p>
+
+        @if ($vence !== null)
+            <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">
+                El código vence a las
+                <span class="font-medium tabular-nums text-on-surface">{{ $vence->format('H:i') }}</span>.
+                Si vence, generá uno nuevo desde el botón de pago del pedido.
+            </p>
+        @endif
 
         @if ($imagen !== null)
             <img src="{{ $imagen }}"

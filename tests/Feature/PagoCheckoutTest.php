@@ -430,6 +430,24 @@ class PagoCheckoutTest extends TestCase
         ]);
     }
 
+    public function test_en_sandbox_el_reintento_avisa_que_es_un_pago_de_prueba(): void
+    {
+        // El sandbox rechaza la consulta de estado con 401: el botón de pago no
+        // debe hablar de un cobro abierto sin confirmar, porque no hay cobro.
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response(['error' => 'Unauthorized'], 401),
+        ]);
+
+        $venta = $this->crearPedido();
+        $this->registrarPago($venta, 'chk_abierto');
+
+        $this->post($this->urlPagar($venta))
+            ->assertOk()
+            ->assertSee('Este es un pago de prueba')
+            ->assertSee('el sandbox de la pasarela no confirma cobros')
+            ->assertDontSee('Ya hay un cobro abierto');
+    }
+
     public function test_un_proveedor_distinto_en_produccion_responde_404(): void
     {
         config(['pagos.proveedor' => 'libelula']);

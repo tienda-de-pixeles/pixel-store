@@ -242,11 +242,15 @@ class PagoPedidoController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
+            // En sandbox la consulta siempre falla con 401: avisar de un cobro
+            // abierto sin confirmar confundiría, porque no hay cobro real.
             return $this->vistaEstado(
                 $venta,
                 'sin_cambios',
-                'Ya hay un cobro abierto para este pedido y no pudimos confirmar su estado. '
-                .'No pagues de nuevo: volvé a entrar en unos minutos o escribinos con el número de pedido.'
+                $this->esSandboxDePrueba($pasarela)
+                    ? $this->avisoSandbox()
+                    : 'Ya hay un cobro abierto para este pedido y no pudimos confirmar su estado. '
+                        .'No pagues de nuevo: volvé a entrar en unos minutos o escribinos con el número de pedido.'
             );
         }
 
@@ -362,7 +366,7 @@ class PagoPedidoController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->vistaEstado($venta, 'sin_cambios', $e->getUserMessage());
+            return $this->vistaEstado($venta, 'sin_cambios', $this->mensajeDeConsultaFallida($e, $pasarela));
         }
 
         // T02: quién cobró y qué dijo el proveedor, sin tocar `estado`. El pago
@@ -477,6 +481,44 @@ class PagoPedidoController extends Controller
     private function tarjetaCobrable(PasarelaPago $pasarela): bool
     {
         return $pasarela->metodo() !== 'QR' || (bool) config('pagos.tarjeta_habilitada');
+    }
+
+    /**
+     * Mensaje del retorno cuando no se pudo consultar el estado del checkout.
+     *
+     * El sandbox de PagosYa rechaza `get-checkout-status` con `401` (docs/19
+     * §7.3), así que decirle al comprador que «la pasarela rechazó nuestras
+     * credenciales» es engañoso: no hay credenciales malas, el ambiente de
+     * prueba simplemente no informa estados. En producción se conserva el
+     * mensaje del proveedor, que ahí sí describe un problema real.
+     */
+    private function mensajeDeConsultaFallida(DomainException $e, PasarelaPago $pasarela): string
+    {
+        if ($this->esSandboxDePrueba($pasarela)) {
+            return $this->avisoSandbox();
+        }
+
+        return $e->getUserMessage();
+    }
+
+    /**
+     * Texto único del aviso de sandbox, para que el retorno y el reintento
+     * digan lo mismo.
+     */
+    private function avisoSandbox(): string
+    {
+        return 'Este es un pago de prueba: el sandbox de la pasarela no confirma cobros. '
+            .'En producción vas a ver acá el estado real del pago.';
+    }
+
+    /**
+     * ¿La consulta corre contra el sandbox de PagosYa? Solo ese proveedor tiene
+     * un ambiente de prueba separado de producción.
+     */
+    private function esSandboxDePrueba(PasarelaPago $pasarela): bool
+    {
+        return $pasarela->proveedor() === PagosYaService::PROVEEDOR
+            && config('pagos.pagosya.ambiente') === 'sandbox';
     }
 
     private function esSimulado(): bool

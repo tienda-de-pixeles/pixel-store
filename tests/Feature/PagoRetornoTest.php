@@ -127,6 +127,10 @@ class PagoRetornoTest extends TestCase
 
     public function test_si_la_consulta_falla_se_muestra_el_mensaje_sin_romper_el_retorno(): void
     {
+        // En producción el proveedor sí informa estados: un 503 es un problema real
+        // y el comprador ve el mensaje del contrato, no el aviso de sandbox.
+        config(['pagos.pagosya.ambiente' => 'produccion']);
+
         $venta = $this->crearPedido();
         $this->registrarCheckout($venta, 'chk_error');
         Http::fake([
@@ -135,8 +139,28 @@ class PagoRetornoTest extends TestCase
 
         $this->get($this->urlRetorno($venta))
             ->assertOk()
-            ->assertSee('No pudimos consultar el estado del pago');
+            ->assertSee('No pudimos consultar el estado del pago')
+            ->assertDontSee('el sandbox de la pasarela no confirma cobros');
 
+        $this->assertSame('Pendiente', $venta->fresh()->estado);
+    }
+
+    public function test_en_sandbox_el_retorno_avisa_que_es_un_pago_de_prueba(): void
+    {
+        $venta = $this->crearPedido();
+        $this->registrarCheckout($venta, 'chk_sandbox');
+        // Es lo que responde el sandbox real: rechaza la consulta con 401.
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response(['error' => 'Unauthorized'], 401),
+        ]);
+
+        $this->get($this->urlRetorno($venta))
+            ->assertOk()
+            ->assertSee('Este es un pago de prueba')
+            ->assertSee('el sandbox de la pasarela no confirma cobros')
+            ->assertDontSee('La pasarela rechazó nuestras credenciales');
+
+        // El retorno no acredita: el pedido sigue igual.
         $this->assertSame('Pendiente', $venta->fresh()->estado);
     }
 

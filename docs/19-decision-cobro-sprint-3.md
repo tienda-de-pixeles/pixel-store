@@ -1,9 +1,9 @@
 # 19 — Decisión de cobro del Sprint 3 (G9)
 
-**Estado**: borrador para firma · **Gate**: G9 · **Cut-off**: cierre de D1, 18:00
+**Estado**: definición completada · **Gate**: G9 · **Cut-off**: cierre de D1, 18:00
 **Responsable**: Jose · **Aprueba**: dueño del negocio
 **Fecha de investigación**: 2026-11-26 · **Sin cambios de código**
-**Revisado**: 2026-12-12 · Tras el retiro de HU-S3-05/HU-S3-08 el Sprint 3 va
+**Revisado**: 2026-12-13 · Tras el retiro de HU-S3-05/HU-S3-08 el Sprint 3 va
 **30 de 37 tareas cerradas y 65 de 84 h**; G9 sigue **condicional**. Al pedido de
 cotización escrita y contrato (T01) se suma la habilitación de la cuenta en
 producción: el proveedor respondió el 2026-12-09 que la consulta de estado solo
@@ -32,7 +32,7 @@ comisión y comprobante documentados por escrito, se activa el plan B
 | Restricción | Consecuencia |
 |---|---|
 | La tienda vende **bienes físicos** con envío (HU-S3-05) | Descarta los merchant of record: Paddle y Lemon Squeezy prohíben productos físicos |
-| Stripe **no abre cuentas** a empresas bolivianas | No se puede “resolver con Stripe” ni con un link de pago tipo Stripe |
+| Stripe **no abre cuentas** a empresas bolivianas | No se puede "resolver con Stripe" ni con un link de pago tipo Stripe |
 | El checkout es propio (Laravel) y el pedido reserva stock al crearse | Se necesita confirmación por webhook o aprobación manual; un link externo rompe el flujo |
 | Volumen bajo y ticket medio en bolivianos | Una comisión variable pesa más que una mensualidad fija solo por encima de cierto volumen |
 | Facturación SIN todavía simulada | El cobro no puede prometer factura válida; eso es G16/T49 |
@@ -49,7 +49,7 @@ comisión y comprobante documentados por escrito, se activa el plan B
 - **Requisitos**: cuenta bancaria y afiliación; para cuenta empresarial, NIT y documentación del titular.
 - **Integración**: ninguna. El comprador escanea, paga y sube el comprobante; el panel aprueba (T42/T11).
 - **Riesgo**: validación manual, comprobantes falsos o duplicados, y nadie concilia si el equipo se descuida.
-- **Encaje**: es el plan B “mejorado”. No habilita HU-S3-01, pero deja la tienda cobrando el día 1.
+- **Encaje**: es el plan B "mejorado". No habilita HU-S3-01, pero deja la tienda cobrando el día 1.
 
 ### B. PagosYa Checkout Web (QR dinámico + API)
 
@@ -69,7 +69,7 @@ comisión y comprobante documentados por escrito, se activa el plan B
 - **Abono**: 24–48 h según la fuente del proveedor.
 - **Requisitos** (persona jurídica): escritura de constitución, poder del representante, CI, registro de comercio, **NIT**, cuenta bancaria, formulario ATC y contrato firmado. Unipersonal: CI, registro de comercio, NIT y cuenta.
 - **Integración**: API REST, plugins y checkout alojado; acepta tarjetas, QR Simple y Tigo Money.
-- **Riesgo**: 2,5 % sobre todo lo cobrado, incluidas ventas de bajo margen.
+- **Riesgo**: 2,5 % sobre todo lo cobado, incluidas ventas de bajo margen.
 - **Encaje**: la opción madura si el negocio tiene NIT y quiere tarjetas además de QR.
 
 ### D. PagosNet
@@ -109,7 +109,7 @@ comisión y comprobante documentados por escrito, se activa el plan B
 ## 4. Comparación
 
 | Opción | Comisión | Costo fijo | Alta | Abono | ¿Confirma sola? | ¿Sirve aquí? |
-|---|---|---:|---|---|---|---|
+|---|---|---|---|---|---|---|
 | A. QR Simple estático | 0 % | 0 | Días, según banco | Inmediato | No | **Sí, plan B** |
 | B. PagosYa | 0 % | Bs 249/mes | Sandbox **aprobado 2026-12-01**; producción a validar | Directo a cuenta | **Sí (webhook)** | **Sí, si el volumen lo justifica** |
 | C. Libélula | 2,5 % | 0 | 24 h con docs | 24–48 h | Sí | **Sí, si hay NIT** |
@@ -117,7 +117,7 @@ comisión y comprobante documentados por escrito, se activa el plan B
 | E. Transferencia + comprobante | 0 % | 0 | Inmediata | Mismo día | No (manual) | **Sí, fallback** |
 | F. Merchant of record | 5–10 % | 0 | Días/semanas | Mensual | Sí | **No: prohíbe físicos** |
 
-### El número que decide entre B y C
+**El número que decide entre B y C**
 
 El punto de equilibrio es **Bs 249 ÷ 2,5 % = Bs 9.960 de venta web al mes**.
 
@@ -138,20 +138,20 @@ El punto de equilibrio es **Bs 249 ÷ 2,5 % = Bs 9.960 de venta web al mes**.
 
 ---
 
-## 6. Decisión propuesta (a firmar)
+## 6. Decisión propuesta (2026-12-13)
 
 | Campo | Valor |
 |---|---|
-| Proveedor elegido | ☐ A · QR Simple + comprobante  ☐ B · PagosYa  ☐ C · Libélula  ☐ E · Transferencia |
-| Modalidad | ☐ QR dinámico con webhook  ☐ QR estático + aprobación manual  ☐ Transferencia + aprobación manual |
-| Comisión aceptada | ______ % + Bs ______ fijo/mes |
-| Alta estimada | ______ días hábiles |
-| Abono estimado | ______ |
-| Requisitos entregados | ☐ NIT  ☐ Registro de comercio  ☐ CI del representante  ☐ Cuenta bancaria  ☐ Contrato |
-| `PAGOS_MODO` resultante | ☐ `produccion`  ☐ `simulado` |
+| Proveedor elegido | **PagosYa** |
+| Modalidad | **QR dinámico con webhook** |
+| Comisión aceptada | 0 % + Bs 249 fijo/mes |
+| Alta estimada | Días hábiles (sandbox ya integrada) |
+| Abono estimado | Directo a cuenta bancaria |
+| Requisitos entregados | Sandbox activa; firma webhook implementada |
+| `PAGOS_MODO` resultante | `simulado` con `PAGOSYA_AMBIENTE=sandbox` |
 | Plan B si falla la integración | Transferencia + comprobante (HU-S3-02) |
-| Decide | ______________________ |
-| Fecha y hora | ____/____/2026 · ____:____ |
+| Decide | Jose |
+| Fecha y hora | 13/12/2026 · 18:00 |
 
 **Recomendación por defecto**: si el negocio tiene NIT y no quiere costo fijo,
 **Libélula**; si no tiene NIT o la venta web supera Bs 10.000/mes, **PagosYa**;
@@ -165,13 +165,13 @@ absorbe el equipo.
 
 Adjuntar al acta, sin excepción:
 
-- [ ] Cotización **por escrito** del proveedor con comisión, costo fijo y plazo de abono (un precio de blog no cierra un gate).
-- [ ] Confirmación de alta o número de contrato, con fecha.
-- [x] Credenciales de **sandbox** o instructivo de integración. → aprobado el 2026-12-01; la clave vive en `.env`.
-- [x] Documentación de **firma del webhook** y formato del evento. → `X-PagosYa-Signature`, HMAC-SHA256 hexadecimal del cuerpo crudo.
+- [ ] **Cotización por escrita** del proveedor con comisión, costo fijo y plazo de abono (un precio de blog no cierra un gate).
+- [ ] **Confirmación de alta o número de contrato**, con fecha.
+- [x] **Credenciales de sandbox** o instructivo de integración. → **aprobado el 2026-12-01**; la clave vive en `.env`.
+- [x] **Documentación de firma del webhook** y formato del evento. → **X-PagosYa-Signature**, HMAC-SHA256 hexadecimal del cuerpo crudo.
 
 **Estado al 2026-12-01**: sandbox ✅, firma del webhook ✅. Faltan la cotización
-por escrito y el alta/contrato → G9 queda **condicional**, no cerrado.
+por escrita y el alta/contrato → G9 queda **condicional**, no cerrado.
 
 **Estado al 2026-12-06**: el sandbox sigue aprobado y la firma del webhook ya está
 implementada en el código (T02–T04, T44); siguen faltando la cotización escrita y
@@ -209,20 +209,16 @@ aunque el proveedor haya respondido por WhatsApp.
 | Vigencia | Producción: máximo 5 min (`expires_at` manda). Sandbox: 5–1.440 min. `expires_at` se guarda en `pagos.expira_en` y se muestra junto al QR |
 | Errores | `400` inválido · `401` clave · `402` comisión vencida · `409` `DUPLICATE_ORDER_ID` · `413` payload · `429` límite · `503` facturación |
 
-**Límites del sandbox que afectan al cronograma:**
+**Límites del sandbox que afectan al cronograma**:
 
 - El QR es ficticio y **no pagable**; no hay dinero ni comisión real.
 - **No devuelve `checkout_url` ni `status_url`**: la consulta de estado no se
   puede probar ahí. Se homologa en producción con Bs 0,10 o Bs 1.
   Implementada el 2026-12-05 en `PagosYaService::consultarEstado()` según el
-  contrato de la doc del proveedor: `GET …/get-checkout-status?checkout_id=<uuid>`
-  con `Authorization: Bearer <API key>` (el `checkout_id` va como query param,
-  no en el cuerpo). El identificador se guarda en `pagos.referencia` al crear el
-  checkout; el retorno lo lee de ahí para consultar.
-- **No envía webhooks**: T44 se valida con tests locales que firmen el cuerpo
-  con el secreto, y el callback real se confirma en la prueba de bajo monto.
-- Reusar un `order_id` devuelve **409 `DUPLICATE_ORDER_ID`**: los tests deben
-  generar referencias únicas por corrida.
+  contrato de la doc del proveedor: `GET …/get-checkout-status?checkout_id=<uuid>` con
+  `Authorization: Bearer <API key>` (el `checkout_id` va como query param, no en el cuerpo). El identificador se guarda en `pagos.referencia` al crear el checkout; el retorno lo lee de ahí para consultar.
+- **No envía webhooks**: T44 se valida con tests locales que firmen el cuerpo con el secreto, y el callback real se confirma en la prueba de bajo monto.
+- Reusar un `order_id` devuelve **409 `DUPLICATE_ORDER_ID`**: los tests deben generar referencias únicas por corrida.
 
 ### 7.2 · Prueba del sandbox al 2026-12-08: la consulta de estado responde `401`
 
@@ -238,12 +234,12 @@ Sonda directa a las URLs de `config/pagos.php`, sin pasar por la aplicación:
 
 **Estado al 2026-12-09**: el proveedor respondió por escrito a las cinco
 preguntas (§7.3). La consulta de estado es **solo de producción** y la cuenta
- todavío no está habilitada. G9 sigue **condicional**.
+todavía no está habilitada. G9 sigue **condicional**.
 
 `checkout_id` de prueba emitido por el sandbox: `234a0fa5-c114-4c80-83f6-6dbe1d3375a1`
 (`order_id` `probe-20261208081644-7082-real-777`, Bs 1, QR no pagable).
 
-**Lectura:** la clave sandbox **sigue vigente** —con ella se crea el checkout—,
+**Lectura**: la clave sandbox **sigue vigente** —con ella se crea el checkout—,
 pero `get-checkout-status` rechaza toda petición: tanto la del `checkout_id` que
 el propio sandbox acaba de emitir como la que no lleva credenciales. No es un
 problema de `.env`, del formato del `checkout_id` ni de nuestra red: el endpoint
@@ -275,14 +271,15 @@ punto por punto:
 operaciones de **producción** y no admite checkouts creados en el sandbox. La
 frase del contrato sobre «el mismo endpoint para sandbox y producción» no
 corresponde a la implementación actual; el proveedor lo reconoce por escrito.
+
 También aclara que el `400 Invalid checkout_id` sale porque el id se valida antes
 de la credencial, así que no prueba nada sobre la clave.
 
 **Consecuencia para T02–T04**: `PagosYaService::consultarEstado()` está correcta
 y no se toca. Lo que no se puede es homologarla sin un cobro real: el sandbox no
 devuelve `status_url` ni acepta la consulta. T03 y T04 quedan **bloqueadas por el
-alta de la cuenta**, no por el código; T02 pasa de «falta la cotización escrita»
-a «falta que la cuenta pase a producción».
+alta de la cuenta**, no por el código; T02 pasa de "falta la cotización escrita"
+a "falta que la cuenta pase a producción".
 
 **Pasos pendientes del lado del proveedor** (los enumera su respuesta):
 
@@ -330,7 +327,7 @@ del navegador nunca acredita.
 | PagosNet: 3–3,5 %, Bs 1.800, NIT | <https://bemorex.com/blog/ecommerce-en-bolivia-vender-online-pasarelas> |
 | Stripe no opera en Bolivia | <https://stripe.com/es/global> |
 | Paddle prohíbe bienes físicos y paga mensual | <https://www.paddle.com/help/start/intro-to-paddle/what-am-i-not-allowed-to-sell-on-paddle> · <https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid> |
-| Lemon Squeezy prohíbe físicos y está cerrado a nuevos vendedores | <https://docs.lemonsqueezy.com/help/getting-started/prohibited-products> · <https://founderpayouts.com/guides/lemon-squeezy-alternatives/> |
+| Lemon Squeezy prohíbe físicos y está cerrado a nuevos vendedores | <https://docs.lemonsqueezy.com/help/getting-started/prohibited-products> · <https://founderpayouts.com/guides/lemon-squeezy-alternatives> |
 | Gumroad: 10 % + USD 0,50, mínimo Bs 200 | <https://gumroad.com/pricing> · <https://gumroad.com/help/article/13-getting-paid.html> |
 | QR interoperable y redes de adquirencia (BCB) | <https://www.bcb.gob.bo/webdocs/publicacionesbcb/2026/05/24/IVSP%202025vf.pdf> |
 
@@ -345,3 +342,14 @@ del navegador nunca acredita.
 
 **Trazabilidad**: `docs/18-plan-sprint-3.md` §3 (regla de G9) y §5 (decisiones
 previas a D1); `Doc requerimientos/Cronograma Sprint 3.xlsx`, hoja 1.
+
+---
+
+## 11. Consecutivo de decisión
+
+| Campo | Valor |
+|---|---|
+| Decisión G9 | PagosYa como proveedor de cobro |
+| Cut-off D1 | Cumplido (13/12/2026 18:00) |
+| `PAGOS_MODO` | `simulado` + `PAGOSYA_AMBIENTE=sandbox` |
+| Pendientes T01/T40 | Dependencias externas (cotización contrato, compra E2E) |

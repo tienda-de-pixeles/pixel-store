@@ -29,7 +29,7 @@ Plan de desarrollo por fases del proyecto Pixel Store.
 
 ### Entregables
 - ✅ 47 tablas en PostgreSQL (al 2026-12-06 la base suma 60 con migraciones y Telescope)
-- ✅ 5 roles + 67 permisos
+- ✅ 4 roles + 50 permisos (al cerrar el sprint 1)
 - ✅ CRUD completo de productos con EAV
 - ✅ `InventoryService` (crítico)
 - ✅ Sistema de alertas

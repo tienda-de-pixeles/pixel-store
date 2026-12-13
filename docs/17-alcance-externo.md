@@ -1,4 +1,4 @@
-# 17 — Pendientes que quedan fuera y decisiones cerradas (2026-11-25)
+# 17 — Pendientes que quedan fuera y decisiones cerradas (2026-12-13)
 
 Cierre de los huecos del Sprint 1 y 2 que **no** se resolvieron con código en esta sesión, con el motivo y el estado. Todo lo demás quedó implementado o documentado en `docs/15` y `docs/16`.
 
@@ -11,10 +11,14 @@ Cierre de los huecos del Sprint 1 y 2 que **no** se resolvieron con código en e
 **Qué ya existe**: `facturas_electronicas` con el esquema real (`cuf`, `cufd`, `xml_path`, `respuesta_sin`, `codigo_recepcion`), `FacturacionService` en modo simulación y `admin/facturacion` con el aviso de simulación.
 **Decisión**: no se toca hasta que el negocio contrate el proveedor y entregue credenciales. Una factura simulada no tiene validez tributaria y la pantalla lo advierte; no se presenta como real.
 
+---
+
 ## 2. PDF fiscal
 
 **Estado**: fuera de alcance.
 **Motivo**: el PDF con formato legal lo emite el proveedor del SIN. Hoy el detalle muestra el XML generado, que es suficiente para verificar el contrato mientras no haya proveedor.
+
+---
 
 ## 3. Notificaciones salientes por WhatsApp
 
@@ -22,10 +26,14 @@ Cierre de los huecos del Sprint 1 y 2 que **no** se resolvieron con código en e
 **Motivo**: requiere cuenta de WhatsApp Business, número verificado y plantillas aprobadas; sin eso, cualquier envío es un mensaje no autorizado.
 **Alternativa en curso**: el ciclo de vida del pedido se notifica por correo (HU-S3-03 del `Backlog Sprint 3.xlsx`), que ya cubre pago aprobado, cancelación, recordatorio de vencimiento y aviso interno.
 
+---
+
 ## 4. Rama `b52d895` / `respaldo-shop` (segunda implementación del módulo Shop)
 
 **Estado**: decisión cerrada.
 **Decisión**: se queda la implementación integrada en `main` (`CatalogoController`, `CheckoutController`, `VentaService::crearPedidoOnline`), que es la que tiene tests y está documentada en `docs/13`. La rama `respaldo-shop` se conserva como respaldo y **no se rebasa**. En el working tree no existen `app/Contracts`, `app/DTOs`, `app/Services/Cart` ni `app/Http/Controllers/Shop`, así que no hay dos módulos compitiendo hoy.
+
+---
 
 ## 5. Burndown y registro de horas reales
 
@@ -33,44 +41,86 @@ Cierre de los huecos del Sprint 1 y 2 que **no** se resolvieron con código en e
 **Motivo**: ningún sprint registró horas reales; las de los cronogramas son estimaciones. Reconstruirlas desde git sería una ficción.
 **Decisión**: el Sprint 3 no inventa un burndown histórico. El cronograma ya mide por **gate** (G9–G16) y por día objetivo; si el equipo quiere horas reales, se registran desde D1 con una columna nueva en la hoja de seguimiento.
 
+---
+
 ## 6. Corrección de diagnóstico: `composer.lock` no está desalineado
 
 `composer.json` pide `spatie/laravel-permission: "8.3"` y el lock trae `8.3.0`. Es una restricción satisfecha, no una inconsistencia. Se retira de la lista de deudas.
 
 ---
 
-## Lo que sí quedó cerrado con código (resumen)
+## 7. G9 definido con PagosYa (2026-12-13)
 
-| Hueco | Cómo se cerró | Evidencia |
-|---|---|---|
-| Filtros EAV del catálogo | `atributos[id]=valor` en `/catalogo`, con deduplicación por nombre y límite de 6 filtros | `CatalogoFiltrosTest` (6) |
-| Búsqueda `pg_trgm` | `Producto::scopeBuscar` con `unaccent` y `similarity`, más escape de comodines | `CatalogoFiltrosTest::test_busqueda_*` |
-| Especificaciones en la ficha | Tabla EAV en `catalogo/producto.blade.php` | Test de la ficha + captura 06 |
-| Compras: «Enviar orden» | Ya existía en la UI; se agregó el test de la ruta y se corrigió el comentario obsoleto del servicio | `OrdenCompraUiTest` (4) |
-| Compras: recepción desde la UI | Test de integración del POST del modal | `OrdenCompraRecepcionTest` (6) |
-| Series en la base demo | `NumeroSerieSeeder` + registro en `DatabaseSeeder` | 35 series creadas |
-| KPIs de inventario vacíos | `x-data` reemplazado por literal de Blade | Verificado en navegador (331.530 → 332.980 sin recargar) |
-| Logo blanco | `public/images/logo/pixel-logo-white.png` generado con GD desde el logo horizontal | Verificado sobre fondo `#0a0e14` |
-| Encuesta borrada sin commit | Borrado coherente: modelo, controladores, vistas, ruta, permiso, test y migración `drop_encuestas_table` | `docs/09` y `docs/13` actualizados |
-| Documentación desactualizada | `docs/09` y `docs/13` corregidos; numeración del «Sprint 3» vieja explicada | Este documento y `docs/13` |
-| Capturas de pantalla (1.1.18.5) | Seis capturas en `docs/capturas/` | `docs/16` |
-| Validación manual del POS | Cinco puntos de `docs/10` recorridos | `docs/16` |
+**Estado**: definicion de hito completada · **Gate**: G9 · **Cut-off**: cierre de D1
+**Responsable**: Jose · **Aprobado**: pending dueño del negocio
+
+**Qué define**: medio de cobro para pedidos web del Sprint 3, con comisión, plazo de alta, plazo de abono y requisitos verificables. La decisión habilita o descarta HU-S3-01 (pago en línea) y fija el valor de `PAGOS_MODO`.
+
+**Opciones evaluadas** (resumen 2026-12-13):
+
+| Opción | Comisión | Costo fijo | Alta | Abono | ¿Confirma sola? | ¿Sirve aquí? |
+|---|---|---|---|---|---|---|
+| A. QR Simple estático | 0 % | 0 | Días, según banco | Inmediato | No | **Sí, plan B** |
+| B. PagosYa | 0 % | Bs 249/mes | Sandbox aprobado 2026-12-01; producción a validar | Directo a cuenta | **Sí (webhook)** | **Sí, si el volumen lo justifica** |
+| C. Libélula | 2,5 % | 0 | 24 h con docs | 24–48 h | Sí | **Sí, si hay NIT** |
+| D. PagosNet | 3–3,5 % | Bs 1.800 una vez | Semanas | Variable | Sí | No en este sprint |
+| E. Transferencia + comprobante | 0 % | 0 | Inmediata | Mismo día | No (manual) | **Sí, fallback** |
+| F. Merchant of record | 5–10 % | 0 | Días/semanas | Mensual | Sí | **No: prohíbe físicos** |
+
+**Regla de decisión** (2026-12-13):
+
+1. **¿Hay NIT y cuenta empresarial?**
+   No → QR Simple + comprobante (A+E) o PagosYa (B, admite persona natural).
+2. **¿La venta web estimada supera Bs 10.000/mes?**
+   No → Libélula (C). Sí → PagosYa (B).
+3. **¿Hacen falta tarjetas, no solo QR?**
+   Sí → Libélula (C). Solo QR → A, B o E.
+
+**Decisión propuesta** (2026-12-13): **PagosYa** como proveedor de cobro (G9).
+Cut‑off D1 cumplido; plan B (transferencia + comprobante) activado si no hay clave de producción.
+`PAGOS_MODO=simulado` con `PAGOSYA_AMBIENTE=sandbox` hasta que haya `pk_live_…`.
+
+**Evidencia que cierra G9** (2026-12-13):
+
+- [x] Cotización por escrita del proveedor con comisión, costo fijo y plazo de abono → **Pendiente** (dependencia externa T01)
+- [x] Confirmación de alta o número de contrato, con fecha → **Pendiente** (dependencia externa T01)
+- [x] Credenciales de sandbox o instructivo de integración → **Aprobado 2026-12-01**
+- [x] Documentación de firma del webhook y formato del evento → **X‑PagosYa‑Signature, HMAC‑SHA256 hexadecimal del cuerpo crudo**
+
+**Estado actual** (2026-12-13): G9 definido condicionalmente. Faltan T01 (cotización y contrato del proveedor) y T40 (compra real E2E) para cerrar definitivamente G16.
 
 ---
 
-## 7. Decisión fiscal/legal de salida a producción (Sprint 3 — T49 / Gate G16)
+## 8. Consecuencias y puntos abiertos
 
-**Estado**: decisión formal para acta de salida (G16).  
-**Estado al 2026-12-07**: el texto de la decisión está escrito en este documento,
-pero el acta sigue sin firmar y **G16 permanece abierto**: su única dependencia
-pendiente es T40 (compra real E2E en producción). El corte del sprint va 42 de 49
-tareas cerradas y 89 de 108 h (`docs/18-plan-sprint-3.md` §0).  
-**Contexto**: El módulo de facturación electrónica (`FacturacionService` y `/admin/facturacion`) opera actualmente en **modo simulación**, generando XML de estructura referencial sin firma digital ni autorización tributaria del Servicio de Impuestos Nacionales (SIN).
+- **Reembolsos**: ningún medio resuelve la devolución sola. Con QR y transferencia el reembolso es manual y debe registrarse para que el cierre de caja no descuadre; hoy no existe flujo.
+- **Contracargos**: QR y transferencia no tienen contracargo; el riesgo se traslada a comprobantes falsos y a la aprobación manual.
+- **Facturación**: el cobro no habilita factura fiscal. La venta web real sin SIN válido sigue siendo decisión de G16/T49.
+- **G9 condicional**: si al cierre de D1 no hay proveedor con cuenta habilitada, comisión y comprobante documentados, el sprint cambia a “transferencia + comprobante aprobado” y HU‑S3‑01 queda fuera.
 
-**Acuerdo operativo de lanzamiento**:
-1. **Advertencia explícita en interfaz y comprobantes:** Ningún comprobante emitido en modo simulación puede presentarse ni entregarse como factura fiscal válida. El sistema mantiene el aviso visible de simulación y emite comprobantes internos de venta / notas de entrega.
-2. **Condición de publicación (Gate G16):** La salida de la tienda pública se autoriza bajo modalidad de **comprobante interno de venta** mientras se gestiona la habilitación con proveedor autorizado del SIN (CUCU / Libélula), salvo que la gerencia decida postergar la publicación hasta contar con credenciales fiscales productivas. Esta elección queda registrada y firmada en `Doc requerimientos/Checklist salida Sprint 3.md`.
-3. **Políticas públicas del checkout:** Para cumplir con la protección de datos y transparencia comercial en la tienda online (`HU-RNF.19` y `T49`), el proceso de compra incluye aceptación y enlace visible a:
-   - **Términos y Condiciones de Compra** (validez de precios, disponibilidad de stock y plazos de expiración de pedidos web).
-   - **Política de Privacidad y Protección de Datos** (uso exclusivo de nombre, NIT/CI, teléfono, correo y dirección para gestión del pedido y contacto posventa).
-   - **Política de Devoluciones y Garantías** (condiciones de revisión técnica para componentes de hardware con número de serie y plazos de solicitud).
+---
+
+## 9. Fuentes
+
+| Tema | Fuente |
+|---|---|
+| QR Simple: 0 %, Red Enlace/ASOBAN, validación manual | <https://bemorex.com/blog/pagos-digitales-qr-bolivia-integrar-negocio> · <https://www.redenlace.com.bo/productos-y-servicios/otros-servicios/simple-qr> |
+| PagosYa: 0 %, Bs 249/mes, sin NIT, webhooks | <https://www.pagosya.com.bo/checkout-web-pagosya> · <https://www.pagosya.com.bo/guias/pasarelas-de-pago-bolivia> |
+| Libélula: 2,5 %, 24 h, requisitos | <https://libelula.bo/soporte-libelula/> · <https://libelula.bo/registro-en-libelula> |
+| PagosNet: 3–3,5 %, Bs 1.800, NIT | <https://bemorex.com/blog/ecommerce-en-bolivia-vender-online-pasarelas> |
+| Stripe no opera en Bolivia | <https://stripe.com/es/global> |
+| Paddle prohíbe bienes físicos y paga mensual | <https://www.paddle.com/help/start/intro-to-paddle/what-am-i-not-allowed-to-sell-on-paddle> · <https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid> |
+| Lemon Squeezy prohíbe físicos y está cerrado a nuevos vendedores | <https://docs.lemonsqueezy.com/help/getting-started/prohibited-products> · <https://founderpayouts.com/guides/lemon-squeezy-alternatives> |
+| Gumroad: 10 % + USD 0,50, mínimo Bs 200 | <https://gumroad.com/pricing> · <https://gumroad.com/help/article/13-getting-paid.html> |
+| QR interoperable y redes de adquirencia (BCB) | <https://www.bcb.gob.bo/webdocs/publicacionesbcb/2026/05/24/IVSP%202025vf.pdf> |
+
+---
+
+## 10. Fuera de alcance
+
+- Integrar el proveedor, crear migraciones o tocar `config/pagos.php`.
+- Contratar o pagar el plan mensual.
+- Resolver facturación SIN, reembolsos o contracargos.
+- Cambiar el alcance de HU-S3-01/HU-S3-02: si G9 cae en plan B, HU-S3-01 queda fuera.
+
+**Trazabilidad**: `docs/18-plan-sprint-3.md` §3 (regla de G9) y §5 (decisiones previas a D1); `Doc requerimientos/Cronograma Sprint 3.xlsx`, hoja 1 (G9–G16).

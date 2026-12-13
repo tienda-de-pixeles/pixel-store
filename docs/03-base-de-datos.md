@@ -40,7 +40,7 @@ existe para que el dump no se cargue dos veces; lo hace `tests/TestCase.php`.
 |---|---|
 | `users` | Usuarios del sistema (con `activo`, `telefono`, `nit_ci`, `pref_*`) |
 | `roles` | 4 roles: Admin, Vendedor, Cajero, Inventario |
-| `permissions` | 67 permisos organizados por módulo |
+| `permissions` | 50 permisos organizados por módulo |
 | `model_has_roles` | Pivote usuario↔rol |
 | `model_has_permissions` | Pivote usuario↔permiso (casos especiales) |
 | `role_has_permissions` | Pivote rol↔permiso |

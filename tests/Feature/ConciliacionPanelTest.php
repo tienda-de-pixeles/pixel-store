@@ -20,8 +20,8 @@ use Tests\TestCase;
  * T08 — conciliación desde el detalle del pedido web.
  *
  * Cubre lo que ve el operador: el botón Aprobar acredita, el modal de Rechazar
- * exige motivo y deja el pedido pendiente, y sin `editar ventas` ambas rutas
- * responden 403.
+ * exige motivo y deja el pedido pendiente, y sin `confirmar pedidos` ambas
+ * rutas responden 403.
  */
 class ConciliacionPanelTest extends TestCase
 {

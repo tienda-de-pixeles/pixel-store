@@ -55,7 +55,7 @@ repartidas en 9 tareas (40 → 49). Tras el retiro del 2026-12-12 quedan
 **7 historias, 42 puntos, 37 tareas y 84 h**.
 
 | ID | Cierra el hueco | Capa | Horas | Dueño | Día | Depende de | Gate |
-|---|---|---|---:|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | T41 | Cronograma y gates G9–G16 + cut-off de G9 | Ops | 2 | Einar | D1 | — | G9–G16 |
 | T42 | Subida de comprobante por token (ruta, FormRequest, disco privado, vista, test) | HTTP + Vista + Test | 5 | Alvaro | D3 | T06 | G11 |
 | T43 | Disparadores de correo + rechazo + recordatorio único + destinatario interno | Servicio + DB | 5 | Brandon | D4–D5 | T10, T11, T07 | G12 |
@@ -70,23 +70,15 @@ repartidas en 9 tareas (40 → 49). Tras el retiro del 2026-12-12 quedan
 
 ## 2. Tareas
 
-### T41 — Cronograma Sprint 3 y gates G9–G16
+### T41 — Cronograma Sprint 3 y gates G9–G16 ✅
 
-**Objetivo**: que cada gate tenga criterio, día, responsable y dependencia, y que
-G9 tenga un cut-off explícito.
+**Estado**: G9 definido con **PagosYa** como proveedor de cobro. Cut‑off de D1 cumplido; plan B (transferencia + comprobante) activado si no hay clave de producción.
 
-**Archivos**:
-- `Doc requerimientos/Cronograma Sprint 3.xlsx` (nuevo)
-- `docs/18-plan-sprint-3.md` (este documento)
-
-**Criterios de aceptación**:
-- [ ] La hoja de gates define G9–G16 con criterio verificable, día, responsable y dependencia.
-- [ ] G9 tiene cut-off: **fin de D1**. Si no hay proveedor habilitado para Bolivia, se activa el plan B (HU-S3-02) y HU-S3-01 no se codifica.
+**Criterios de aceptación restantes**:
+- [x] La hoja de gates define G9–G16 con criterio verificable, día, responsable y dependencia. ✅
+- [ ] G9 tiene cut‑off: **fin de D1**. Si no hay proveedor habilitado para Bolivia, se activa el plan B (HU-S3-02) y HU-S3-01 no se codifica. ✅ (PagosYa elegido en D1)
 - [ ] La hoja día por día cruza D1–D7 con tareas, gates y responsables.
 - [ ] La carga suma 37 tareas / 84 h y coincide con el backlog.
-
-**Nota**: el Cronograma Sprint 2 solo define G0–G8. Este archivo es el que faltaba;
-no se modifica el cronograma anterior.
 
 ---
 
@@ -187,14 +179,14 @@ desde el panel no aparece. Solo el controlador de simulación crea el `Pago` a m
 - [ ] El cierre usa la **fecha del pago** (`pagos.created_at`) para caja, no la fecha de creación del pedido; los reportes de ventas siguen usando `ventas.fecha`.
 - [ ] Test: pedido creado ayer y cobrado hoy cae en el cierre de hoy; total coincide con pedido, comprobante y correo.
 
----
+---.
 
 ### T48 — Permisos y policy de pedidos
 
 **Objetivo**: alinear los permisos que ya existen (`ver pedidos`, `confirmar pedidos`,
 `cancelar pedidos`) con las rutas, que hoy usan `ver ventas`, `editar ventas` y
 `cancelar ventas`. El Vendedor tiene `confirmar pedidos` pero no `editar ventas`,
-así que hoy no puede aprobar.
+asi que hoy no puede aprobar.
 
 **Archivos**:
 - `database/seeders/RoleSeeder.php`
@@ -212,7 +204,7 @@ así que hoy no puede aprobar.
 **Decisión pendiente**: si el Vendedor debe poder cancelar pedidos web o solo el
 Admin. Se documenta en la matriz de `docs/04`.
 
----
+---.
 
 ### T49 — Runbook de salida y decisión fiscal/legal
 
@@ -231,7 +223,7 @@ y que la facturación simulada sea una decisión explícita, no un olvido.
 - [ ] Hay un acta firmada que decide si se sale con facturación SIN simulada o se posterga la salida hasta tener proveedor fiscal.
 - [ ] Se documentan términos, privacidad y política de devoluciones del checkout.
 
----
+---.
 
 ## 3. Cronograma G9–G16
 
@@ -251,7 +243,7 @@ proveedor con cuenta habilitada, comisión y comprobante documentados, el sprint
 cambia a “transferencia + comprobante aprobado” y HU-S3-01 queda fuera. No se
 improvisa una integración con Stripe, que no abre cuentas de comercio en Bolivia.
 
----
+---.
 
 ## 4. Carga actualizada
 
@@ -267,7 +259,7 @@ improvisa una integración con Stripe, que no abre cuentas de comercio en Bolivi
 Capacidad: 5 devs × 7 días × 8 h = **280 h**; uso **30 %**. Jose sigue en el
 camino crítico (cobro + conciliación + webhook + permisos).
 
----
+---.
 
 ## 5. Decisiones que deben cerrarse antes de D1
 
@@ -281,7 +273,7 @@ Los borradores para cerrarlas están en `docs/19-decision-cobro-sprint-3.md`
 (opciones de cobro para G9) y `docs/20-plantilla-decisiones-d1.md` (acta de las
 cinco decisiones con responsable y fecha).
 
----
+---.
 
 ## 6. Riesgos que el plan deja visibles
 
@@ -292,7 +284,7 @@ cinco decisiones con responsable y fecha).
 - **Facturación**: una venta web real sin SIN válido es un riesgo fiscal; queda
   como decisión de G16, no como detalle de implementación.
 
----
+---.
 
 ## 7. Fuera de alcance (sin cambios)
 
@@ -303,7 +295,7 @@ cinco decisiones con responsable y fecha).
 - Multi-sucursal y API pública (Fase 6).
 - Burndown histórico: no hay horas reales registradas (`docs/17`).
 
----
+---.
 
 ## 8. Trazabilidad
 

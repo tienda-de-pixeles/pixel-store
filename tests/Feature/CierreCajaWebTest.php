@@ -169,7 +169,7 @@ class CierreCajaWebTest extends TestCase
 
         $pago = Pago::where('venta_id', $venta->id)->firstOrFail();
 
-        $this->assertSame('Tarjeta', $pago->metodo);
+        $this->assertSame('QR', $pago->metodo);
         $this->assertSame('SIMULADO-'.$venta->id, $pago->referencia);
         $this->assertSame('Pagado', $venta->fresh()->estado);
     }

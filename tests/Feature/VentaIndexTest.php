@@ -90,9 +90,11 @@ class VentaIndexTest extends TestCase
             'name' => 'Vendedor Sin Historial',
             'email' => 'vendedor.mostrador@example.com',
             'password' => Hash::make('password'),
-            'email_verified_at' => now(),
             'activo' => true,
         ]);
+        // `email_verified_at` no es fillable: sin esto el middleware `verified`
+        // redirige (302) antes de llegar al 403 que prueba el caso.
+        $vendedor->forceFill(['email_verified_at' => now()])->save();
         $vendedor->assignRole($rol);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

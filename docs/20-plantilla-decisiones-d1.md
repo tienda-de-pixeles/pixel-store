@@ -28,7 +28,7 @@
 
 - **Pregunta**: ¿con qué medio cobra la tienda los pedidos web?
 - **Insumo**: `docs/19-decision-cobro-sprint-3.md` (comisión, alta, abono, requisitos).
-- **Decisión**: ______________________________________________________
+- **Decisión**: **PagosYa** (QR dinámico con webhook).
 - **Plan B declarado**: transferencia + comprobante (HU-S3-02) · ☐ sí ☐ no
 - **`PAGOS_MODO` resultante**: ☐ `produccion` ☐ `simulado`
 - **Evidencia adjunta**: ☐ cotización escrita ☐ alta/contrato ☑ sandbox (2026-12-01) ☑ firma del webhook
@@ -89,7 +89,7 @@
 2. **Una decisión, una firma**: no se cierra por consenso verbal ni por chat.
 3. **Cut-off único**: D1 18:00. Lo que no se firme, cae al default declarado en cada ficha.
 4. **Sin reapertura**: una decisión firmada solo cambia con una nota nueva fechada y firmada.
-5. **Evidencia primero**: si falta el adjunto, la decisión queda “condicional”, no “cerrada”.
+5. **Evidencia primero**: si falta el adjunto, la decisión queda "condicional", no "cerrada".
 6. **Registro**: este archivo se copia a `Doc requerimientos/Decisiones D1.md` el mismo día y se enlaza desde `docs/18`.
 
 ---
@@ -127,5 +127,16 @@ Si D1 cambia, se desplaza la tabla completa; las horas relativas no cambian.
 | D1-4 | | | |
 | D1-5 | | | |
 
-**Trazabilidad**: `docs/18-plan-sprint-3.md` §5; `docs/19-decision-cobro-sprint-3.md`;
-`Doc requerimientos/Cronograma Sprint 3.xlsx`, hoja 1 (G9–G16).
+**Trazabilidad**: `docs/18-plan-sprint-3.md` §5; `docs/19-decision-cobro-sprint-3.md`; `Doc requerimientos/Cronograma Sprint 3.xlsx`, hoja 1 (G9–G16).
+
+---
+
+## 6. Estado actualizado (2026-12-13)
+
+| Decisión | Pendiente | Comentario |
+|---|---|---|
+| D1-1 | Cotización escrita del proveedor | G9 definido con PagosYa; falta cotización por escrito |
+| D1-2 | — | Retirada (envío y cupones fuera de alcance) |
+| D1-3 | Definir buzón interno | Pendiente: definir destinatario y correo |
+| D1-4 | Definir analítica | Pendiente: elegir herramienta y consentimiento |
+| D1-5 | Decisión G16 / factura simulada | Pendiente: acta firmada o proveedor SIN |

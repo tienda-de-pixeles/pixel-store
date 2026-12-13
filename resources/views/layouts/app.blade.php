@@ -64,7 +64,7 @@
                         'Ventas' => [
                             ['texto' => 'Punto de Venta', 'ruta' => 'admin.ventas.create', 'activo' => 'admin.ventas.create', 'icono' => 'cash', 'permiso' => 'crear ventas'],
                             ['texto' => 'Ventas', 'ruta' => 'admin.ventas.index', 'activo' => 'admin.ventas.index', 'icono' => 'clipboard', 'permiso' => 'ver ventas'],
-                            ['texto' => 'Caja', 'ruta' => 'admin.caja.index', 'activo' => 'admin.caja.*', 'icono' => 'credit-card', 'rol' => ['Admin', 'Cajero']],
+                            ['texto' => 'Caja', 'ruta' => 'admin.caja.index', 'activo' => 'admin.caja.*', 'icono' => 'credit-card', 'permiso' => 'ver caja'],
                             ['texto' => 'Devoluciones', 'ruta' => 'admin.devoluciones.index', 'activo' => 'admin.devoluciones.*', 'icono' => 'refresh', 'permiso' => 'ver devoluciones'],
                         ],
 
@@ -80,7 +80,7 @@
 
                         'Inventario' => [
                             ['texto' => 'Inventario', 'ruta' => 'admin.inventario.index', 'activo' => 'admin.inventario.*', 'icono' => 'archive', 'permiso' => 'ver inventario'],
-                            ['texto' => 'Alertas', 'ruta' => 'alertas.index', 'activo' => 'alertas.*', 'icono' => 'bell', 'permiso' => 'ver productos'],
+                            ['texto' => 'Alertas', 'ruta' => 'alertas.index', 'activo' => 'alertas.*', 'icono' => 'bell', 'permiso' => 'ver inventario'],
                             ['texto' => 'Ubicaciones', 'ruta' => 'admin.ubicaciones.index', 'activo' => 'admin.ubicaciones.*', 'icono' => 'location', 'permiso' => 'ver ubicaciones'],
                             ['texto' => 'Números de Serie', 'ruta' => 'admin.series.index', 'activo' => 'admin.series.*', 'icono' => 'bookmark', 'permiso' => 'ver numeros-serie'],
                         ],

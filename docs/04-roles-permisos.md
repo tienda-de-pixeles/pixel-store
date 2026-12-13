@@ -2,16 +2,20 @@
 
 Sistema de autorización basado en Spatie Laravel-Permission.
 
+**Regla del sistema: los permisos deciden a qué se accede.** El rol solo define la
+etiqueta visible, el descuento máximo autorizado y la pantalla de inicio. Ningún
+control nuevo debe gatear por `hasRole()`.
+
 ---
 
 ## 👥 Roles del sistema
 
 | Rol | Descripción | Acceso | Permisos |
 |---|---|---|:-:|
-| 👑 **Admin** | Dueño / Gerente | Todo (super-admin vía `Gate::before`) | 75 (todos) |
-| 💼 **Vendedor** | Personal de ventas | Ventas, clientes, cotizaciones, caja, pedidos | 17 |
+| 👑 **Admin** | Dueño / Gerente | Todo (super-admin vía `Gate::before`) | 50 (todos) |
+| 💼 **Vendedor** | Personal de ventas | Ventas, clientes, cotizaciones, devoluciones, pedidos | 14 |
 | 💰 **Cajero** | Encargado de caja | Ventas, clientes, caja | 7 |
-| 📦 **Inventario** | Encargado de almacén | Productos, categorías, marcas, atributos, ubicaciones, proveedores | 33 |
+| 📦 **Inventario** | Encargado de almacén | Productos, stock, ubicaciones, series, proveedores, compras | 20 |
 
 > 🧑 **Los clientes no son usuarios del sistema.** Compran desde el catálogo público
 > y consultan su pedido con número + token. No se crean cuentas para ellos, así que
@@ -21,111 +25,88 @@ Sistema de autorización basado en Spatie Laravel-Permission.
 
 ## 🔑 Permisos por módulo
 
-**67 permisos** en total, agrupados por módulo. La matriz se extrae de
-`database/seeders/RoleSeeder.php`, que es la fuente de verdad.
+**50 permisos** en total. Cada uno se usa en una Policy, un middleware o un `@can`.
+Los permisos de módulos que todavía no existen (categorías, marcas, atributos,
+respaldos, compatibilidad) **no** se crean: se agregan el día que se construya la
+pantalla.
 
-> ℹ️ Esta matriz se verificó contra la BD (`Role::with('permissions')`) al
-> cerrar HU-1.1 y de nuevo el **2026-12-12**, después de retirar los permisos de
-> tarifas de envío y cupones: 67 permisos, con Admin 67, Vendedor 17, Cajero 7
-> e Inventario 33. Las filas marcadas con — significan que el rol
-> **no** tiene ese permiso.
+La fuente de verdad es `database/seeders/RoleSeeder.php`. El seeder borra de la
+base cualquier permiso que ya no esté en su lista.
 
 ### Inventario / Catálogo
 
 | Permiso | Admin | Vendedor | Cajero | Inventario |
 |---|:-:|:-:|:-:|:-:|
-| `ver productos` | ✅ | ✅ | ✅ | ✅|
-| `ver inventario` | ✅ | — | — | ✅|
-| `crear productos` | ✅ | — | — | ✅|
-| `editar productos` | ✅ | — | — | ✅|
-| `eliminar productos` | ✅ | — | — | ✅|
-| `ver categorias` | ✅ | — | — | ✅|
-| `crear categorias` | ✅ | — | — | ✅|
-| `editar categorias` | ✅ | — | — | ✅|
-| `eliminar categorias` | ✅ | — | — | ✅|
-| `ver marcas` | ✅ | — | — | ✅|
-| `crear marcas` | ✅ | — | — | ✅|
-| `editar marcas` | ✅ | — | — | ✅|
-| `eliminar marcas` | ✅ | — | — | ✅|
-| `ver atributos` | ✅ | — | — | ✅|
-| `crear atributos` | ✅ | — | — | ✅|
-| `editar atributos` | ✅ | — | — | ✅|
-| `eliminar atributos` | ✅ | — | — | ✅|
-| `ver ubicaciones` | ✅ | — | — | ✅|
-| `crear ubicaciones` | ✅ | — | — | ✅|
-| `editar ubicaciones` | ✅ | — | — | ✅|
-| `eliminar ubicaciones` | ✅ | — | — | ✅|
+| `ver productos` | ✅ | ✅ | ✅ | ✅ |
+| `crear productos` | ✅ | — | — | ✅ |
+| `editar productos` | ✅ | — | — | ✅ |
+| `eliminar productos` | ✅ | — | — | ✅ |
+| `ver inventario` | ✅ | — | — | ✅ |
+| `ver ubicaciones` | ✅ | — | — | ✅ |
+| `crear ubicaciones` | ✅ | — | — | ✅ |
+| `editar ubicaciones` | ✅ | — | — | ✅ |
+| `eliminar ubicaciones` | ✅ | — | — | ✅ |
 
 ### Ventas y operaciones
 
 | Permiso | Admin | Vendedor | Cajero | Inventario |
 |---|:-:|:-:|:-:|:-:|
-| `ver ventas` | ✅ | ✅ | ✅ | —|
-| `crear ventas` | ✅ | ✅ | ✅ | —|
-| `editar ventas` | ✅ | — | — | —|
-| `cancelar ventas` | ✅ | — | — | —|
-| `ver cotizaciones` | ✅ | ✅ | — | —|
-| `crear cotizaciones` | ✅ | ✅ | — | —|
-| `editar cotizaciones` | ✅ | — | — | —|
-| `eliminar cotizaciones` | ✅ | — | — | —|
-| `ver numeros-serie` | ✅ | ✅ | — | ✅|
-| `editar numeros-serie` | ✅ | — | — | ✅|
-| `ver devoluciones` | ✅ | ✅ | — | —|
-| `crear devoluciones` | ✅ | ✅ | — | —|
-| `aprobar devoluciones` | ✅ | — | — | —|
-| `rechazar devoluciones` | ✅ | — | — | —|
-| `ver caja` | ✅ | ✅ | ✅ | —|
-| `crear caja` | ✅ | ✅ | ✅ | —|
-| `ver todos los cierres` | ✅ | — | — | —|
-| `ver reportes` | ✅ | ✅ | — | ✅|
-| `exportar reportes` | ✅ | — | — | —|
+| `ver ventas` | ✅ | ✅ | ✅ | — |
+| `crear ventas` | ✅ | ✅ | ✅ | — |
+| `cancelar ventas` | ✅ | — | — | — |
+| `ver cotizaciones` | ✅ | ✅ | — | — |
+| `crear cotizaciones` | ✅ | ✅ | — | — |
+| `editar cotizaciones` | ✅ | — | — | — |
+| `eliminar cotizaciones` | ✅ | — | — | — |
+| `ver numeros-serie` | ✅ | ✅ | — | ✅ |
+| `editar numeros-serie` | ✅ | — | — | ✅ |
+| `ver devoluciones` | ✅ | ✅ | — | — |
+| `crear devoluciones` | ✅ | ✅ | — | — |
+| `aprobar devoluciones` | ✅ | — | — | — |
+| `rechazar devoluciones` | ✅ | — | — | — |
+| `ver caja` | ✅ | — | ✅ | — |
+| `crear caja` | ✅ | — | ✅ | — |
+| `ver reportes` | ✅ | ✅ | — | ✅ |
+| `exportar reportes` | ✅ | — | — | — |
 
 ### Compras
 
 | Permiso | Admin | Vendedor | Cajero | Inventario |
 |---|:-:|:-:|:-:|:-:|
-| `ver proveedores` | ✅ | — | — | ✅|
-| `crear proveedores` | ✅ | — | — | ✅|
-| `editar proveedores` | ✅ | — | — | ✅|
-| `eliminar proveedores` | ✅ | — | — | —|
-| `ver ordenes-compra` | ✅ | — | — | ✅|
-| `crear ordenes-compra` | ✅ | — | — | ✅|
-| `editar ordenes-compra` | ✅ | — | — | ✅|
-| `recibir ordenes-compra` | ✅ | — | — | ✅|
+| `ver proveedores` | ✅ | — | — | ✅ |
+| `crear proveedores` | ✅ | — | — | ✅ |
+| `editar proveedores` | ✅ | — | — | ✅ |
+| `eliminar proveedores` | ✅ | — | — | — |
+| `ver ordenes-compra` | ✅ | — | — | ✅ |
+| `crear ordenes-compra` | ✅ | — | — | ✅ |
+| `editar ordenes-compra` | ✅ | — | — | ✅ |
+| `recibir ordenes-compra` | ✅ | — | — | ✅ |
 
 ### Clientes y pedidos
 
 | Permiso | Admin | Vendedor | Cajero | Inventario |
 |---|:-:|:-:|:-:|:-:|
-| `ver clientes` | ✅ | ✅ | ✅ | ✅|
-| `crear clientes` | ✅ | ✅ | — | —|
-| `editar clientes` | ✅ | ✅ | ✅ | —|
-| `eliminar clientes` | ✅ | — | — | —|
-| `ver pedidos` | ✅ | ✅ | — | —|
-| `confirmar pedidos` | ✅ | ✅ | — | —|
-| `cancelar pedidos` | ✅ | — | — | —|
+| `ver clientes` | ✅ | ✅ | ✅ | ✅ |
+| `crear clientes` | ✅ | ✅ | — | — |
+| `editar clientes` | ✅ | ✅ | ✅ | — |
+| `eliminar clientes` | ✅ | — | — | — |
+| `ver pedidos` | ✅ | ✅ | — | — |
+| `confirmar pedidos` | ✅ | ✅ | — | — |
+| `cancelar pedidos` | ✅ | — | — | — |
 
 ### Administración
 
 | Permiso | Admin | Vendedor | Cajero | Inventario |
 |---|:-:|:-:|:-:|:-:|
-| `ver usuarios` | ✅ | — | — | —|
-| `crear usuarios` | ✅ | — | — | —|
-| `editar usuarios` | ✅ | — | — | —|
-| `eliminar usuarios` | ✅ | — | — | —|
-| `ver respaldos` | ✅ | — | — | —|
-| `crear respaldos` | ✅ | — | — | —|
-| `ver auditoria` | ✅ | — | — | —|
-| `ver facturacion` | ✅ | — | — | —|
-| `emitir facturacion` | ✅ | — | — | —|
-| `anular facturacion` | ✅ | — | — | —|
-
-### Otros
-
-| Permiso | Admin | Vendedor | Cajero | Inventario |
-|---|:-:|:-:|:-:|:-:|
-| `usar compatibilidad` | ✅ | ✅ | — | ✅|
-| `autorizar descuentos` | ✅ | — | — | —|
+| `ver usuarios` | ✅ | — | — | — |
+| `crear usuarios` | ✅ | — | — | — |
+| `editar usuarios` | ✅ | — | — | — |
+| `eliminar usuarios` | ✅ | — | — | — |
+| `ver facturacion` | ✅ | — | — | — |
+| `emitir facturacion` | ✅ | — | — | — |
+| `anular facturacion` | ✅ | — | — | — |
+| `ver auditoria` | ✅ | — | — | — |
+| `autorizar descuentos` | ✅ | — | — | — |
 
 ---
 
@@ -193,27 +174,25 @@ public function __construct()
 @endcan
 ```
 
-### 5. Acceso exclusivo al módulo de inventario
+### 5. Módulos con regla propia
 
-El módulo `/admin/inventario` es de **acceso exclusivo**: además de `auth`,
-`verified`, `user.active` y `user.has.role`, exige el permiso **`ver inventario`**
-a través del middleware `inventario.access` (`EnsureInventarioAccess`).
+| Módulo | Regla | Dónde |
+|---|---|---|
+| `/admin/inventario` | permiso `ver inventario` (middleware `inventario.access`) | `EnsureInventarioAccess` |
+| `/admin/caja` | permiso `ver caja` para entrar y `crear caja` para cerrar | `CierreCajaController` + `StoreCierreCajaRequest` |
+| Alertas de stock | permiso `ver inventario` | `AlertaStockPolicy::viewAny` |
+| Autorizar descuentos | permiso `autorizar descuentos` | `VentaController::autorizarDescuento` |
+| Anular venta | permiso `cancelar ventas` | `VentaController::anular` + `@can` |
+| Exportar reportes a Excel | permiso `exportar reportes` | ruta `admin.reportes.excel` |
 
-| Rol | Entra a `/admin/inventario` | Por qué |
-|---|:-:|---|
-| 👑 Admin | ✅ | `Gate::before` (super-admin) |
-| 📦 Inventario | ✅ | permiso `ver inventario` |
-| 💼 Vendedor / 💰 Cajero | ❌ | sin el permiso → 403 |
+**Admin sigue viendo todos los cierres y solo cierra su propio turno el resto**
+(regla 6.1.9). La diferencia Admin/Cajero se resuelve por rol, no por permiso,
+porque no existe un permiso "ver todos los cierres".
 
-La comprobación vive en una única fuente, `User::puedeAccederAlInventario()`, que
-resuelve `can('ver inventario')`. Un acceso denegado responde
-`403 No tiene permisos para acceder al módulo de inventario.` y queda auditado en
-`logs_auditoria` como `acceso_denegado_inventario`, con la ruta intentada y la IP
-(los accesos permitidos **no** generan log).
-
-El panel home de cada rol (`User::panelHome()`) usa el mismo criterio: Inventario
-(sin Admin) aterriza directo en su módulo, el resto en `/dashboard`. El flujo
-completo de login está en [02 — Arquitectura](02-arquitectura.md).
+Los accesos denegados al inventario quedan auditados en `logs_auditoria` como
+`acceso_denegado_inventario`, con la ruta intentada y la IP (los permitidos no
+generan log). Un usuario autenticado sin rol alguno es cortado por
+`user.has.role` con auditoría `acceso_denegado_sin_rol`.
 
 ---
 
@@ -253,12 +232,15 @@ Además, la administración de usuarios y roles está cubierta por:
 | `UserHistorialTest` | 3 | Historial de auditoría por usuario |
 | `StoreUserRequestTest` / `UpdateUserRequestTest` | 6 + 6 | Validación de formularios |
 | `AuditoriaLoginTest` | 4 | Login, logout e intentos fallidos en `logs_auditoria` |
+| `CierreCajaControllerTest` | 8 | Caja: Admin y Cajero sí, Vendedor no |
 
 ### Verificar la matriz contra la BD
 
 ```bash
 php artisan tinker --execute="foreach (Spatie\Permission\Models\Role::with('permissions')->orderBy('name')->get() as \$r) { echo \$r->name . ' (' . \$r->permissions->count() . ')' . PHP_EOL; }"
 ```
+
+Resultado esperado: Admin 50, Vendedor 14, Cajero 7, Inventario 20.
 
 ---
 
@@ -304,6 +286,9 @@ public function viewAny(User $user): bool
 ```bash
 php artisan db:seed --class=RoleSeeder
 ```
+
+El seeder borra los permisos que ya no estén en la lista y vuelve a sincronizar
+los roles, así que es idempotente y deja la base igual a la doc.
 
 ---
 

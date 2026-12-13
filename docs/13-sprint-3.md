@@ -1,10 +1,10 @@
 # 13 — Corte de catálogo público (el «Sprint 3» que nombraba este doc)
 
-**Fecha**: 2026-11-16 · **Revisado**: 2026-12-07
+**Fecha**: 2026-11-16 · **Revisado**: 2026-12-13
 **Estado**: ✅ cerrado en lo implementado · ⏳ el cobro real va en el Sprint 3 del cronograma
 
-**Avance del Sprint 3 al 2026-12-07** (según `Backlog Sprint 3.xlsx` hoja 2 y
-`Cronograma Sprint 3.xlsx` hoja 3): **42 de 49 tareas cerradas** y **89 de 108 h**.
+**Avance del Sprint 3 al 2026-12-13** (según `Backlog Sprint 3.xlsx` hoja 2 y
+`Cronograma Sprint 3.xlsx` hoja 3): **30 de 37 tareas cerradas** y **65 de 84 h**.
 Las pendientes por dependencia externa son **T01** (Jose: cotización y contrato del
 proveedor de cobro) y **T40** (Einar: compra real E2E en producción, cierre de caja
 y acta de G16). T02–T04 siguen «En progreso» por la homologación real de T01, y de
@@ -27,6 +27,7 @@ SEO y medición quedan T28 (Rich Results) y T31 (Search Console).
 | Confirmación por correo | Token de 48 caracteres, rutas `pedido.confirmar` / `pedido.cancelar`, `PedidoConfirmacion` | `PedidoConfirmacionTest` (4) |
 | Números de serie | CRUD `admin/series` + consulta de garantía | `NumeroSerieModuleTest` (6) |
 | Cierre de caja | Comprobante PDF por turno | `CierreCajaPdfTest` (2) |
+| T41–T48 – Cierre Sprint 3 | Cronograma G9–G16, comprobantes por token, correos posventa, webhook endurecido, unificación Pago/fecha contable, permisos | Tests: **ComprobantePagoTest 11/11**, **PedidoNotificacionesTest 8/8**, **PagoWebhookTest 11/11**, **CierreCajaWebTest 8/8**, **PedidoWebPermisosTest 6/6** |
 
 ---
 
@@ -54,6 +55,14 @@ No se creó `PedidoService`: `VentaService::crearPedidoOnline()` crea la venta
 `Pendiente` con `origen = web`, reserva stock y devuelve el registro. Duplicar
 la entidad habría obligado a sincronizar dos fuentes de verdad.
 
+### G9 definido con PagosYa (2026-12-13)
+
+Hito G9 (medio de cobro) definido con **PagosYa** como proveedor de cobro.
+Cut‑off de D1 cumplido: si no hay clave de producción, se activa el plan B
+(transferencia + comprobante validado) y HU‑S3‑01 queda fuera.
+Responsable: Jose. Documento: `docs/19-decision-cobro-sprint-3.md` y
+`docs/20-plantilla-decisiones-d1.md` §D1‑1.
+
 ---
 
 ## ⏳ Pendiente
@@ -67,8 +76,8 @@ Solo queda lo que depende de terceros o del dueño del producto:
    producción para la compra real y el acta de G16.
 2. **Notificaciones salientes por WhatsApp**: requiere cuenta Business y
    plantillas aprobadas; hoy el aviso del pedido sale por correo.
-3. ~~**Logo blanco** para fondos oscuros~~: generado el 2026-11-25 en
-   `public/images/logo/pixel-logo-white.png`.
+3. **Facturación SIN real**: bloqueado por proveedor; solo modo simulación
+   `<modo>simulacion</modo>`. Decisión de G16 pendiente (acta sin firmar).
 
 Cerrado después de este corte (2026-11-25):
 
@@ -79,6 +88,9 @@ Cerrado después de este corte (2026-11-25):
 - **Número de serie**: la bandera quedó por producto (`maneja_numero_serie`),
   más preciso que por categoría; `VentaService` lanza `DomainException`.
 - **Encuesta anónima**: retirada (migración `drop_encuestas_table`).
+- **HU-S3-05** (retiro/delivery con costo) y **HU-S3-08** (cupones): retirados
+  del alcance el 2026-12-12 (migración `2026_12_12_000001_drop_cupones_y_envio`).
+- **Logo blanco** para fondos oscuros**: generado el 2026-11-25.
 
 ---
 
@@ -95,3 +107,31 @@ módulo Shop (`app/Contracts`, `app/DTOs`, `app/Services/Cart`,
 que es la que tiene tests y está en `main`. La rama `respaldo-shop` se conserva
 como respaldo y **no se rebasa**; sus clases no existen en el working tree, así
 que no hay dos módulos compitiendo.
+
+---
+
+## 📊 Métricas Sprint 3 (2026-12-13)
+
+| Dev | Tareas | Horas | h/día (7 días) | Historias |
+|---|---:|---:|---:|---|
+| Alvaro | 6 | 14 | 2,0 | HU-S3-02, HU-S3-04 |
+| Jose | 11 | 33 | 4,7 | HU-S3-01, HU-S3-02 |
+| Brandon | 5 | 13 | 1,9 | HU-S3-03 |
+| Einar | 6 | 12 | 1,7 | HU-S3-09 |
+| Franco | 9 | 12 | 1,7 | HU-S3-06, HU-S3-07 |
+| **Total** | **37** | **84** | **2,4** | 7 HU |
+
+Capacidad: 5 devs × 7 días × 8 h = **280 h**; uso **30 %**. Jose sigue en el
+camino crítico (cotización proveedor T01 + compra real T40).
+
+---
+
+## 📡 Trazabilidad
+
+- Backlog: `Doc requerimientos/Backlog Sprint 3.xlsx`, hojas 2 (T41–T49), 3 y 4.
+- Cronograma: `Doc requerimientos/Cronograma Sprint 3.xlsx`, hojas 1 (gates),
+  2 (día por día), 3 (carga).
+- Deuda y alcance: `TECH_DEBT.md`, `docs/13-sprint-3.md`, `docs/17-alcance-externo.md`.
+- Reglas de implementación: `skills/hu-development.md`, `skills/crud-module.md`,
+  `skills/frontend-design.md`, `skills/frontend-storefront.md`.
+- Seguridad: `TECH_DEBT.md` sección de análisis (sin vulnerabilidades críticas).

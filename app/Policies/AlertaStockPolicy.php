@@ -9,7 +9,7 @@ class AlertaStockPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->can('ver productos');
+        return $user->can('ver inventario');
     }
 
     public function update(User $user, AlertaStock $alerta): bool

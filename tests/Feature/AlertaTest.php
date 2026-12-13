@@ -131,13 +131,21 @@ class AlertaTest extends TestCase
         $response->assertSee('2 alertas sin leer');
     }
 
-    public function test_vendedor_tambien_puede_ver_alertas(): void
+    public function test_el_vendedor_no_ve_alertas(): void
+    {
+        // La bandeja se gatea con 'ver inventario': el Vendedor ya no la ve.
+        $this->crearAlerta();
+
+        $this->actingAs($this->vendedor)->get(route('alertas.index'))->assertForbidden();
+    }
+
+    public function test_el_inventario_si_ve_alertas(): void
     {
         $this->crearAlerta();
 
-        $response = $this->actingAs($this->vendedor)->get(route('alertas.index'));
+        $inventario = User::where('email', 'inventario@pixelstore.com')->firstOrFail();
 
-        $response->assertOk();
+        $this->actingAs($inventario)->get(route('alertas.index'))->assertOk();
     }
 
     public function test_vendedor_no_puede_marcar_alerta_como_leida(): void

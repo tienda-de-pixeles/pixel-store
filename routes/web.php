@@ -330,6 +330,7 @@ Route::middleware(['auth', 'verified', 'user.active'])->group(function () {
             Route::get('reportes/periodo', [ReporteController::class, 'periodo'])
                 ->name('reportes.periodo');
             Route::get('reportes/excel', [ReporteController::class, 'exportarExcel'])
+                ->middleware('can:exportar reportes')
                 ->name('reportes.excel');
             Route::get('reportes/vendedor', [ReporteController::class, 'vendedor'])
                 ->middleware('can:ver reportes')

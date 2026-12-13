@@ -120,8 +120,8 @@ class CierreCajaControllerTest extends TestCase
 
     public function test_vendedor_no_puede_acceder_a_caja(): void
     {
-        // El Vendedor tiene 'ver caja'/'crear caja' en el RoleSeeder: la caja se
-        // gatea por rol, no por permiso.
+        // La caja se gatea con los permisos 'ver caja'/'crear caja', que el
+        // Vendedor no tiene.
         $this->actingAs($this->vendedor)
             ->get(route('admin.caja.index'))
             ->assertForbidden();

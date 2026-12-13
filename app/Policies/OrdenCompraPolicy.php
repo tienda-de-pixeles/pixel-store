@@ -30,12 +30,11 @@ class OrdenCompraPolicy
     }
 
     /**
-     * RoleSeeder no define 'eliminar ordenes-compra': una OC no se borra, se
-     * cancela cambiando el estado. La baja queda igual restringida a los
-     * mismos roles que el resto del módulo.
+     * No existe 'eliminar ordenes-compra': una OC no se borra, se cancela
+     * cambiando el estado. La baja queda con el mismo permiso que editar.
      */
     public function delete(User $user, OrdenCompra $orden): bool
     {
-        return $user->hasAnyRole(['Admin', 'Inventario']);
+        return $user->can('editar ordenes-compra');
     }
 }

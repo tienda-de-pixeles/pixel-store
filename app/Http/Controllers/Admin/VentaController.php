@@ -154,7 +154,7 @@ class VentaController extends Controller
 
         $admin = User::where('email', $datos['email'])->firstOrFail();
 
-        if (! $admin->hasRole('Admin')) {
+        if (! $admin->can('autorizar descuentos')) {
             return response()->json([
                 'message' => 'El usuario no tiene permisos para autorizar descuentos.',
                 'code' => 'sin_permiso_autorizar',
@@ -223,7 +223,7 @@ class VentaController extends Controller
      */
     public function anular(Request $request, Venta $venta, VentaService $ventas): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('Admin'), 403);
+        abort_unless($request->user()?->can('cancelar ventas'), 403);
 
         try {
             $ventas->anular($venta, (int) $request->user()->id);

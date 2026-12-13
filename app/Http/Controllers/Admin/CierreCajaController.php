@@ -23,10 +23,8 @@ use Throwable;
 /**
  * Cierre de caja (HU-6.1).
  *
- * Autorización por rol: Admin y Cajero. El Vendedor también tiene los permisos
- * 'ver caja'/'crear caja' en el RoleSeeder, así que esos permisos no alcanzan
- * para gatear el módulo: se usa hasAnyRole. El permiso 'cerrar cajas' no existe
- * y no se inventó.
+ * Autorización por permiso: 'ver caja' para entrar y 'crear caja' para cerrar.
+ * Solo Admin y Cajero los tienen (el Vendedor ya no opera caja).
  *
  * Regla 6.1.9: quien no es Admin solo cierra su propio turno.
  */
@@ -213,7 +211,7 @@ class CierreCajaController extends Controller
         $usuario = auth()->user();
 
         abort_unless(
-            $usuario !== null && $usuario->hasAnyRole(['Admin', 'Cajero']),
+            $usuario !== null && $usuario->can('ver caja'),
             403,
             'Solo el personal de caja puede acceder.'
         );

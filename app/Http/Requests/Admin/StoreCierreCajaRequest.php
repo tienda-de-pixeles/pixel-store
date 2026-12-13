@@ -11,15 +11,13 @@ use Illuminate\Validation\Rule;
 /**
  * Cierre de caja de un turno (HU-6.1).
  *
- * Solo Admin y Cajero operan caja. No existe el permiso 'cerrar cajas' en el
- * RoleSeeder, y 'ver caja'/'crear caja' los tiene también el Vendedor, así que
- * la autorización se hace por rol.
+ * Solo Admin y Cajero operan caja, y eso lo expresa el permiso 'crear caja'.
  */
 class StoreCierreCajaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->hasAnyRole(['Admin', 'Cajero']);
+        return (bool) $this->user()?->can('crear caja');
     }
 
     public function rules(): array

@@ -15,28 +15,27 @@ class RoleSeeder extends Seeder
     {
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
+        // Solo permisos que algún código consulta: cada uno tiene Policy,
+        // middleware o @can. Los de módulos que aún no existen (categorías,
+        // marcas, atributos, respaldos, compatibilidad) se agregarán el día que
+        // se construyan, no antes.
         $permisos = [
             'ver productos', 'crear productos', 'editar productos', 'eliminar productos',
             'ver inventario',
-            'ver categorias', 'crear categorias', 'editar categorias', 'eliminar categorias',
-            'ver marcas', 'crear marcas', 'editar marcas', 'eliminar marcas',
-            'ver atributos', 'crear atributos', 'editar atributos', 'eliminar atributos',
             'ver ubicaciones', 'crear ubicaciones', 'editar ubicaciones', 'eliminar ubicaciones',
             'ver clientes', 'crear clientes', 'editar clientes', 'eliminar clientes',
-            'ver ventas', 'crear ventas', 'editar ventas', 'cancelar ventas',
+            'ver ventas', 'crear ventas', 'cancelar ventas',
             'ver cotizaciones', 'crear cotizaciones', 'editar cotizaciones', 'eliminar cotizaciones',
             'ver numeros-serie', 'editar numeros-serie',
             'ver devoluciones', 'crear devoluciones', 'aprobar devoluciones', 'rechazar devoluciones',
-            'ver caja', 'crear caja', 'ver todos los cierres',
+            'ver caja', 'crear caja',
             'ver reportes', 'exportar reportes',
             'ver proveedores', 'crear proveedores', 'editar proveedores', 'eliminar proveedores',
             'ver ordenes-compra', 'crear ordenes-compra', 'editar ordenes-compra', 'recibir ordenes-compra',
             'ver pedidos', 'confirmar pedidos', 'cancelar pedidos',
             'ver usuarios', 'crear usuarios', 'editar usuarios', 'eliminar usuarios',
-            'ver respaldos', 'crear respaldos',
             'ver facturacion', 'emitir facturacion', 'anular facturacion',
             'ver auditoria',
-            'usar compatibilidad',
             'autorizar descuentos',
         ];
 
@@ -44,11 +43,16 @@ class RoleSeeder extends Seeder
             Permission::firstOrCreate(['name' => $permiso, 'guard_name' => 'web']);
         }
 
+        // Los permisos retirados se borran para que no queden huérfanos: el
+        // listado de arriba es la única fuente de verdad.
+        Permission::whereNotIn('name', $permisos)->delete();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
         // Admin: todos los permisos
         $admin = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
         $admin->syncPermissions(Permission::all());
 
-        // Vendedor
+        // Vendedor: mostrador y pedidos web. No opera caja (solo Admin y Cajero).
         $vendedor = Role::firstOrCreate(['name' => 'Vendedor', 'guard_name' => 'web']);
         $vendedor->syncPermissions([
             'ver productos', 'ver clientes', 'crear clientes', 'editar clientes',
@@ -56,9 +60,7 @@ class RoleSeeder extends Seeder
             'ver cotizaciones', 'crear cotizaciones',
             'ver numeros-serie',
             'ver devoluciones', 'crear devoluciones',
-            'ver caja', 'crear caja',
             'ver reportes', 'ver pedidos', 'confirmar pedidos',
-            'usar compatibilidad',
         ]);
 
         // Cajero
@@ -68,21 +70,17 @@ class RoleSeeder extends Seeder
             'ver ventas', 'crear ventas', 'ver caja', 'crear caja',
         ]);
 
-        // Inventario
+        // Inventario: catálogo, stock, series, ubicaciones y compras.
         $inventario = Role::firstOrCreate(['name' => 'Inventario', 'guard_name' => 'web']);
         $inventario->syncPermissions([
             'ver productos', 'crear productos', 'editar productos', 'eliminar productos',
             'ver inventario',
-            'ver categorias', 'crear categorias', 'editar categorias', 'eliminar categorias',
-            'ver marcas', 'crear marcas', 'editar marcas', 'eliminar marcas',
-            'ver atributos', 'crear atributos', 'editar atributos', 'eliminar atributos',
             'ver ubicaciones', 'crear ubicaciones', 'editar ubicaciones', 'eliminar ubicaciones',
             'ver clientes',
             'ver numeros-serie', 'editar numeros-serie',
             'ver reportes',
             'ver proveedores', 'crear proveedores', 'editar proveedores',
             'ver ordenes-compra', 'crear ordenes-compra', 'editar ordenes-compra', 'recibir ordenes-compra',
-            'usar compatibilidad',
         ]);
 
         // Los clientes NO son usuarios del sistema: compran desde el catálogo

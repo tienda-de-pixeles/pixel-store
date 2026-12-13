@@ -17,7 +17,7 @@
 
     {{-- El checkout hospedado no existe en este caso: el QR se paga desde acá. --}}
     <div class="rounded-obsidian-xl border border-outline-variant/30 bg-surface-container-low/40 p-4">
-        <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Pago con {{ $pasarela->nombre() }}</p>
+        <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Pago en línea</p>
         <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
             Escaneá el código con la app de tu banco. El pedido se marca como pagado cuando el banco
             confirma la operación, no al escanear.
@@ -64,12 +64,6 @@
            class="mt-6 inline-flex items-center rounded-obsidian-lg bg-primary-container px-4 py-2.5 font-body-md text-body-md font-medium text-on-primary-container transition hover:bg-primary-container/90 focus-visible:ring-2 focus-visible:ring-primary-container/60">
             Ya pagué, consultar estado
         </a>
-
-        <p class="mt-4 font-body-sm text-body-sm text-on-surface-variant">
-            ¿Ya transferiste?
-            <a href="{{ route('pedido.comprobante.form', ['venta' => $venta->id, 'token' => $token]) }}"
-               class="text-secondary transition hover:text-on-surface">Subí el comprobante</a>.
-        </p>
     </div>
 
     <a href="{{ route('catalogo.index') }}" class="inline-block font-body-sm text-body-sm text-secondary transition hover:text-on-surface">

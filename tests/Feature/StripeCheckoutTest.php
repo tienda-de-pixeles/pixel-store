@@ -118,13 +118,15 @@ class StripeCheckoutTest extends TestCase
         $this->assertDatabaseCount('pagos', 0);
     }
 
-    public function test_la_pantalla_de_pago_nombra_a_la_pasarela_configurada(): void
+    public function test_la_pantalla_de_pago_no_nombra_a_la_pasarela(): void
     {
         $venta = $this->crearPedido();
 
+        // El comprador elige la vía de pago sin ver la marca de la pasarela.
         $this->get($this->urlForm($venta))
             ->assertOk()
-            ->assertSee('con Stripe')
+            ->assertSee('Tarjeta crédito / débito')
+            ->assertDontSee('Stripe')
             ->assertDontSee('PagosYa');
     }
 

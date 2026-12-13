@@ -15,6 +15,7 @@ use App\Support\Pagos\EntornoPagos;
 use App\Support\Pagos\EstadoCheckout;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
@@ -48,6 +49,7 @@ class PagoPedidoController extends Controller
     }
 
     public function store(
+        Request $request,
         Venta $venta,
         string $token,
         VentaService $ventas,
@@ -55,13 +57,22 @@ class PagoPedidoController extends Controller
     ): View|RedirectResponse {
         $this->validar($venta, $token);
 
+        // Elección del comprador en la pantalla de pago. Sin elección manda la
+        // pasarela, que es lo que hacía la tienda antes de ofrecer las dos vías.
+        $metodo = $this->metodoElegido($request);
+
         if (! $this->esSimulado()) {
-            return $this->iniciarCheckout($venta, $token, $pasarela);
+            return $this->iniciarCheckout($venta, $token, $pasarela, $metodo);
         }
 
         try {
             // T47: `pagarPedidoWeb` ya deja el `Pago`; no se crea a mano acá.
-            $cobrado = $ventas->pagarPedidoWeb($venta, $venta->user_id, 'Tarjeta', 'SIMULADO-'.$venta->id);
+            $cobrado = $ventas->pagarPedidoWeb(
+                $venta,
+                $venta->user_id,
+                $metodo === 'tarjeta' ? 'Tarjeta' : $pasarela->metodo(),
+                'SIMULADO-'.$venta->id
+            );
         } catch (DomainException $e) {
             return view('catalogo.pedido-estado', [
                 'venta' => $venta->fresh(['detalles.producto', 'cliente']),
@@ -107,14 +118,19 @@ class PagoPedidoController extends Controller
      *
      * Si la pasarela devuelve QR se muestra en la propia tienda, aunque también
      * traiga `checkout_url`; el comprador vuelve a consultar el estado con la
-     * ruta de retorno. Solo se redirige al proveedor cuando no hay QR.
+     * ruta de retorno. Se redirige al proveedor cuando el comprador eligió
+     * tarjeta o cuando la respuesta no trae QR.
      *
      * Antes de crear nada se concilia el intento anterior (ver
      * {@see reconciliarCheckoutPendiente()}): un pedido nunca queda con dos QR
      * pagables al mismo tiempo.
      */
-    private function iniciarCheckout(Venta $venta, string $token, PasarelaPago $pasarela): View|RedirectResponse
-    {
+    private function iniciarCheckout(
+        Venta $venta,
+        string $token,
+        PasarelaPago $pasarela,
+        string $metodo = 'qr'
+    ): View|RedirectResponse {
         $previo = $this->checkoutPendiente($venta, $pasarela);
 
         if ($previo !== null) {
@@ -139,7 +155,7 @@ class PagoPedidoController extends Controller
             ['venta_id' => $venta->id],
             [
                 'monto' => $venta->total,
-                'metodo' => $pasarela->metodo(),
+                'metodo' => $metodo === 'tarjeta' ? 'Tarjeta' : $pasarela->metodo(),
                 'estado' => 'Pendiente',
                 'referencia' => $checkout['checkout_id'],
                 'proveedor' => $pasarela->proveedor(),
@@ -149,9 +165,12 @@ class PagoPedidoController extends Controller
         );
 
         // Con QR se paga dentro de la tienda: el comprador no sale del catálogo y
-        // no depende de que el proveedor mantenga una página externa. Solo se
-        // redirige cuando la pasarela no trae QR (Stripe, por ejemplo).
-        if ($checkout['qr'] !== null || $checkout['checkout_url'] === '') {
+        // no depende de que el proveedor mantenga una página externa. Si pidió
+        // tarjeta se manda a la página del proveedor aunque haya QR; sin URL ni
+        // QR (Stripe, por ejemplo) también se va al proveedor.
+        $muestraQr = $checkout['qr'] !== null && $metodo !== 'tarjeta';
+
+        if ($muestraQr || $checkout['checkout_url'] === '') {
             return view('catalogo.pago-qr', [
                 'venta' => $venta->fresh(['detalles.producto', 'cliente']),
                 'token' => $token,
@@ -432,6 +451,21 @@ class PagoPedidoController extends Controller
     private function urlReintento(Venta $venta, string $token): string
     {
         return route('pedido.pagar.form', ['venta' => $venta->id, 'token' => $token]);
+    }
+
+    /**
+     * Vía de pago elegida en la pantalla: `tarjeta` o `qr`. Cualquier otro
+     * valor, o ninguno, deja el comportamiento normal de la pasarela.
+     *
+     * PagosYa no acepta la vía en el cuerpo del checkout: la página del
+     * proveedor muestra las dos. Acá solo decide si el QR se pinta en la
+     * tienda o si el comprador sale al proveedor.
+     */
+    private function metodoElegido(Request $request): string
+    {
+        $metodo = strtolower(trim((string) $request->input('metodo', '')));
+
+        return $metodo === 'tarjeta' ? 'tarjeta' : 'qr';
     }
 
     private function esSimulado(): bool

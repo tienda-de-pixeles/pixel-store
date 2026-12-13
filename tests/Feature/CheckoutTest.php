@@ -88,7 +88,7 @@ class CheckoutTest extends TestCase
         $response = $this->get(URL::signedRoute('catalogo.gracias', ['venta' => $venta->id]));
 
         $response->assertOk();
-        $response->assertSee('Pagar en línea');
+        $response->assertSeeText('Pagar');
         $response->assertSee(
             route('pedido.pagar.form', ['venta' => $venta->id, 'token' => $venta->token_confirmacion]),
             false

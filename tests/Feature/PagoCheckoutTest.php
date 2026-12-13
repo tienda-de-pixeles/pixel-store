@@ -184,6 +184,32 @@ class PagoCheckoutTest extends TestCase
         $this->assertSame('Pendiente', $venta->fresh()->estado);
     }
 
+    public function test_con_tarjeta_elegida_se_redirige_al_proveedor_aunque_haya_qr(): void
+    {
+        config(['pagos.pagosya.ambiente' => 'produccion']);
+
+        Http::fake([
+            self::URL_PROD => Http::response([
+                'checkout_id' => 'chk_tarjeta',
+                'checkout_url' => 'https://checkout.pagosya.test/chk_tarjeta',
+                'status' => 'pending',
+                'qr' => ['data_url' => 'data:image/png;base64,iVBORw0KGgo='],
+            ], 201),
+        ]);
+
+        $venta = $this->crearPedido();
+
+        $this->post($this->urlPagar($venta), ['metodo' => 'tarjeta'])
+            ->assertRedirect('https://checkout.pagosya.test/chk_tarjeta');
+
+        $this->assertDatabaseHas('pagos', [
+            'venta_id' => $venta->id,
+            'estado' => 'Pendiente',
+            'metodo' => 'Tarjeta',
+            'referencia' => 'chk_tarjeta',
+        ]);
+    }
+
     public function test_el_qr_muestra_y_guarda_la_hora_de_vencimiento(): void
     {
         config(['pagos.pagosya.ambiente' => 'produccion']);
@@ -358,8 +384,21 @@ class PagoCheckoutTest extends TestCase
 
         $this->get($this->urlForm($venta))
             ->assertOk()
-            ->assertSee('con PagosYa')
+            ->assertSee('QR')
+            ->assertDontSee('Tarjeta crédito / débito')
             ->assertDontSee('Modo simulación');
+    }
+
+    public function test_el_boton_de_tarjeta_se_muestra_si_se_habilita(): void
+    {
+        config(['pagos.tarjeta_habilitada' => true]);
+
+        $venta = $this->crearPedido();
+
+        $this->get($this->urlForm($venta))
+            ->assertOk()
+            ->assertSee('Tarjeta crédito / débito')
+            ->assertSee('QR');
     }
 
     public function test_un_proveedor_distinto_en_produccion_responde_404(): void

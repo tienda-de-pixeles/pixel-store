@@ -34,6 +34,12 @@ return [
 
     'proveedor' => env('PAGOS_PROVEEDOR'),
 
+    // Cobro con tarjeta en pausa: la pantalla de pago solo ofrece QR aunque la
+    // pasarela también cobre tarjeta. Se habilita con PAGOS_TARJETA=true.
+    // Cuando la pasarela no cobra QR (Stripe) el botón de tarjeta se muestra
+    // igual, porque es la única vía de pago.
+    'tarjeta_habilitada' => filter_var(env('PAGOS_TARJETA', false), FILTER_VALIDATE_BOOLEAN),
+
     'stripe' => [
         // Clave secreta de la API. En modo de prueba empieza con `sk_test_`;
         // nunca se usa `pk_…` acá: el checkout se crea desde el servidor.

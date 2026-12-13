@@ -30,12 +30,12 @@
         </h1>
 
         <p class="mx-auto mt-2 max-w-lg font-body-sm text-body-sm text-on-surface-variant">
-            Reservamos el stock y dejamos el pedido en estado Pendiente. Te contactamos
+            Reservamos el stock y dejamos el pedido en estado Pendiente.
+            Completá el pago en línea y te contactamos
             @if ($venta->cliente?->telefono)
                 al {{ $venta->cliente->telefono }}
             @endif
-            para coordinar la entrega. Podés pagar en línea o subir el comprobante de una
-            transferencia desde los botones de abajo.
+            para coordinar el retiro en tienda.
         </p>
     </div>
 
@@ -95,33 +95,18 @@
             <p class="mt-1.5 font-body-md text-body-md text-on-surface">{{ $venta->estado }}</p>
             <p class="font-body-sm text-body-sm text-on-surface-variant">
                 Pedido web del {{ $venta->fecha?->format('d/m/Y H:i') }} ·
-                retiro en tienda · pago en línea o por transferencia
+                retiro en tienda · pago en línea
             </p>
         </div>
     </div>
 
-    <div class="flex flex-wrap gap-3">
-        {{-- Pagar justo después de comprar: el comprador no tiene que buscar el pedido. --}}
-        @if ($venta->estado === 'Pendiente' && $venta->token_confirmacion)
+    @if ($venta->estado === 'Pendiente' && $venta->token_confirmacion)
+        <div class="flex justify-center">
             <a href="{{ route('pedido.pagar.form', ['venta' => $venta->id, 'token' => $venta->token_confirmacion]) }}"
-               class="inline-flex items-center rounded-obsidian-lg bg-primary-container px-4 py-2.5 font-body-md text-body-md font-medium text-on-primary-container transition hover:bg-primary-container/90 focus-visible:ring-2 focus-visible:ring-primary-container/60">
-                Pagar en línea
+               class="inline-flex items-center rounded-obsidian-lg bg-primary-container px-6 py-2.5 font-body-md text-body-md font-medium text-on-primary-container transition hover:bg-primary-container/90 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-container/60">
+                Pagar
             </a>
-        @endif
-        <a href="{{ route('catalogo.index') }}"
-           class="inline-flex items-center rounded-obsidian-lg border border-outline-variant/40 px-4 py-2.5 font-body-md text-body-md font-medium text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface">
-            Volver al catálogo
-        </a>
-        @if ($venta->token_confirmacion)
-            <a href="{{ route('pedido.mi', ['pedido' => $venta->id, 'token' => $venta->token_confirmacion]) }}"
-               class="inline-flex items-center rounded-obsidian-lg border border-outline-variant/40 px-4 py-2.5 font-body-md text-body-md font-medium text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface">
-                Ver mi pedido
-            </a>
-        @endif
-        <a href="{{ route('catalogo.favoritos.index') }}"
-           class="inline-flex items-center rounded-obsidian-lg border border-outline-variant/40 px-4 py-2.5 font-body-md text-body-md font-medium text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface">
-            Ver mis favoritos
-        </a>
-    </div>
+        </div>
+    @endif
 </div>
 @endsection

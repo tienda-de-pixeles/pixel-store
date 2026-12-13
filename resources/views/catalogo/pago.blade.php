@@ -8,6 +8,11 @@
 @php
     $numero = str_pad((string) $venta->id, 6, '0', STR_PAD_LEFT);
     $pendiente = $venta->estado === 'Pendiente';
+    // La pasarela dice qué cobra: PagosYa cobra QR y Stripe cobra tarjeta.
+    $tieneQr = $pasarela->metodo() === 'QR';
+    // Cobro con tarjeta en pausa (config/pagos.php). Igual se muestra cuando la
+    // pasarela no cobra QR: es la única forma de pagar.
+    $tieneTarjeta = ! $tieneQr || (bool) config('pagos.tarjeta_habilitada');
 @endphp
 
 <div class="mx-auto max-w-2xl space-y-6">
@@ -18,14 +23,6 @@
             <p class="mt-1 font-body-sm text-body-sm text-amber-200/90">
                 Esto no cobra dinero real: es una pasarela de prueba para validar el flujo.
                 El cobro real lo procesa {{ $pasarela->nombre() }} cuando la tienda está en producción.
-            </p>
-        </div>
-    @else
-        <div class="rounded-obsidian-xl border border-outline-variant/30 bg-surface-container-low/40 p-4">
-            <p class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">Pago en línea</p>
-            <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
-                Te llevamos al checkout de {{ $pasarela->nombre() }}. El pedido se marca como pagado
-                cuando el banco confirma la operación, no al volver del checkout.
             </p>
         </div>
     @endif
@@ -53,14 +50,34 @@
         @if ($pendiente)
             <form method="POST" action="{{ route('pedido.pagar', ['venta' => $venta->id, 'token' => $token]) }}" class="mt-6">
                 @csrf
-                <button type="submit"
-                        class="w-full rounded-obsidian-lg bg-primary-container px-4 py-3 font-body-md font-medium text-on-primary-container transition hover:bg-primary-container/90">
-                    @if ($simulado)
-                        Pagar {{ \App\Support\Dinero::formatear((float) $venta->total) }} (simulado)
-                    @else
-                        Pagar {{ \App\Support\Dinero::formatear((float) $venta->total) }} con {{ $pasarela->nombre() }}
-                    @endif
-                </button>
+
+                <fieldset>
+                    <legend class="font-label-sm text-label-sm uppercase tracking-[0.18em] text-outline">
+                        {{ $tieneQr && $tieneTarjeta ? 'Elegí cómo pagar' : 'Cómo pagar' }}
+                    </legend>
+
+                    <div class="mt-3 grid grid-cols-1 gap-3 {{ $tieneQr && $tieneTarjeta ? 'sm:grid-cols-2' : '' }}">
+                        @if ($tieneTarjeta)
+                            <button type="submit" name="metodo" value="tarjeta"
+                                    class="flex flex-col items-center justify-center gap-1 rounded-obsidian-lg border border-outline-variant/40 bg-surface-container-low px-4 py-3.5 text-center transition hover:border-primary-container/60 hover:bg-primary-container/[0.06] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-container/60">
+                                <span class="font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface">Tarjeta crédito / débito</span>
+                            </button>
+                        @endif
+
+                        @if ($tieneQr)
+                            <button type="submit" name="metodo" value="qr"
+                                    class="flex flex-col items-center justify-center gap-1 rounded-obsidian-lg border border-outline-variant/40 bg-surface-container-low px-4 py-3.5 text-center transition hover:border-primary-container/60 hover:bg-primary-container/[0.06] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-container/60">
+                                <span class="font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface">QR</span>
+                            </button>
+                        @endif
+                    </div>
+                </fieldset>
+
+                @if ($simulado)
+                    <p class="mt-3 text-center font-body-sm text-body-sm text-on-surface-variant">
+                        En modo simulación el pago se aprueba sin cobrar dinero real.
+                    </p>
+                @endif
             </form>
 
             <p class="mt-4 text-center font-body-sm text-body-sm text-on-surface-variant">

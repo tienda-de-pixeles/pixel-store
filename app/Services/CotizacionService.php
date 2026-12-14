@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\DomainException;
+use App\Exceptions\StockInsuficienteException;
 use App\Models\Cotizacion;
 use App\Models\CotizacionItem;
 use App\Models\Producto;
@@ -19,7 +20,10 @@ use Illuminate\Support\Str;
  */
 class CotizacionService
 {
-    public function __construct(private readonly DescuentoService $descuentos) {}
+    public function __construct(
+        private readonly DescuentoService $descuentos,
+        private readonly InventoryService $inventario,
+    ) {}
 
     /**
      * Crea una cotización con sus ítems, calculando totales.
@@ -244,11 +248,12 @@ class CotizacionService
      * Convertida. Solo se convierten los ítems con producto asociado.
      *
      * @throws DomainException si ningún ítem tiene producto asociado
+     * @throws StockInsuficienteException si un producto web no tiene stock
      */
     public function convertirAVenta(Cotizacion $cotizacion, User $user): Venta
     {
         return DB::transaction(function () use ($cotizacion, $user) {
-            $cotizacion->load('items');
+            $cotizacion->load(['items.producto']);
 
             $items = $cotizacion->items->filter(fn (CotizacionItem $i): bool => $i->producto_id !== null);
 
@@ -283,6 +288,28 @@ class CotizacionService
                     'precio_unitario' => $item->precio_unitario,
                     'descuento_item' => 0,
                 ]);
+            }
+
+            // Un pedido web reserva el stock al crearse, igual que el checkout
+            // público. Sin esto la unidad se puede vender dos veces y, cuando
+            // `pedidos:expirar` lo cancela a las 12 h, devolvería stock que
+            // nunca se descontó. La de mostrador se cobra en el POS, que ya
+            // descuenta stock al confirmar.
+            if ($esWeb) {
+                foreach ($items as $item) {
+                    if ($item->producto === null) {
+                        continue;
+                    }
+
+                    $this->inventario->ajustarStock(
+                        $item->producto,
+                        -(int) $item->cantidad,
+                        'venta',
+                        "Pedido web #{$venta->id} (cotización {$cotizacion->numero})",
+                        null,
+                        $user->id
+                    );
+                }
             }
 
             $cotizacion->update(['estado' => 'Convertida']);

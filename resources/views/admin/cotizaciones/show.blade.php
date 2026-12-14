@@ -15,10 +15,12 @@
             <a href="{{ route('admin.cotizaciones.pdf', $cotizacion) }}"
                class="rounded-obsidian-lg bg-surface-container px-4 py-2 font-body-md text-body-md text-on-surface-variant transition hover:text-on-surface">PDF</a>
             @can('convertir', $cotizacion)
+                @if ($cotizacion->estaVigente() || $cotizacion->estado === 'Aprobada')
                 <form method="POST" action="{{ route('admin.cotizaciones.convertir', $cotizacion) }}" class="inline">
                     @csrf
                     <button type="submit" class="rounded-obsidian-lg bg-primary-container px-4 py-2 font-body-md text-body-md text-on-primary-container transition hover:bg-primary-container/90">Convertir a venta</button>
                 </form>
+                @endif
             @endcan
             @can('anular', $cotizacion)
                 <form method="POST" action="{{ route('admin.cotizaciones.anular', $cotizacion) }}" class="inline">
@@ -31,6 +33,7 @@
     </div>
 
     {{-- Aprobación: fija el descuento y habilita el pago del cliente. --}}
+    @if ($cotizacion->estaVigente())
     @can('aprobar', $cotizacion)
         <div class="rounded-obsidian-xl border border-outline-variant/30 bg-surface-container-lowest/60 p-5 backdrop-blur-xl">
             <form method="POST" action="{{ route('admin.cotizaciones.aprobar', $cotizacion) }}" class="flex flex-wrap items-end gap-3">
@@ -53,10 +56,11 @@
                 </button>
             </form>
             <p class="mt-2 font-body-sm text-body-sm text-outline">
-                Al aprobar, el cliente ve el descuento en su hoja y puede pasar a pagar.
+                Al aprobar, el cliente recibe su cotización por correo, con el descuento y el enlace para pagar.
             </p>
         </div>
     @endcan
+    @endif
 
     {{-- HU-2.1b: envío por correo y compartir por WhatsApp --}}
     @can('ver cotizaciones')

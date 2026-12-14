@@ -110,12 +110,39 @@ class CotizacionController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        // Una solicitud del catálogo pasa a pago en el acto: el correo al
+        // cliente lleva su cotización, el descuento y el botón para pagar.
+        // Sin correo no hay a quién avisar, así que queda solo aprobada.
+        $email = is_string($cotizacion->email) ? trim($cotizacion->email) : '';
+        $venta = null;
+        $motivo = null;
+
+        if ($cotizacion->esSolicitudWeb() && $email !== '' && $request->user()->can('crear ventas')) {
+            try {
+                $venta = $this->cotizaciones->convertirAVenta($cotizacion, $request->user());
+            } catch (DomainException $e) {
+                // Sin producto en algún ítem o sin stock: la cotización queda
+                // aprobada y el aviso al cliente no lleva enlace de pago. El
+                // botón «Convertir a venta» sigue disponible para reintentar.
+                report($e);
+                $motivo = $e->getMessage();
+            }
+        }
+
         // El aviso al cliente es best-effort: la aprobación ya quedó guardada.
-        $aviso = $this->notificaciones->aprobada($cotizacion);
+        $aviso = $venta !== null
+            ? $this->notificaciones->listaParaPagar($cotizacion, $venta)
+            : $this->notificaciones->aprobada($cotizacion);
 
-        $mensaje = "Cotización {$cotizacion->numero} aprobada.";
+        $mensaje = $venta !== null
+            ? "Cotización {$cotizacion->numero} aprobada y enviada al cliente con el enlace de pago."
+            : "Cotización {$cotizacion->numero} aprobada.";
 
-        if (! $aviso && is_string($cotizacion->email) && $cotizacion->email !== '') {
+        if ($motivo !== null) {
+            $mensaje .= ' No se pudo crear el pedido para pago: '.$motivo;
+        }
+
+        if (! $aviso && $email !== '') {
             $mensaje .= ' No se pudo enviar el correo al cliente.';
         }
 

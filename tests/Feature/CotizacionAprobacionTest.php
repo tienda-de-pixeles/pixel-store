@@ -91,11 +91,22 @@ class CotizacionAprobacionTest extends TestCase
 
         $cotizacion->refresh();
 
-        $this->assertSame('Aprobada', $cotizacion->estado);
+        // Aprobar una solicitud del catálogo la pasa a pago en el acto.
+        $this->assertSame('Convertida', $cotizacion->estado);
         $this->assertSame(90.0, (float) $cotizacion->descuento);
         $this->assertSame(810.0, (float) $cotizacion->total);
         $this->assertSame($this->admin->id, $cotizacion->aprobada_por_id);
         $this->assertNotNull($cotizacion->aprobada_at);
+
+        $venta = $cotizacion->venta;
+        $this->assertNotNull($venta);
+        $this->assertSame('Pendiente', $venta->estado);
+        $this->assertSame('web', $venta->origen);
+        $this->assertSame(810.0, (float) $venta->total);
+        $this->assertNotEmpty($venta->token_confirmacion);
+
+        // El pedido web reserva stock al crearse (10 - 2), igual que el checkout.
+        $this->assertSame(8, $cotizacion->items->first()->producto->fresh()->stock);
     }
 
     public function test_avisa_al_cliente_por_correo_cuando_se_aprueba(): void
@@ -107,20 +118,27 @@ class CotizacionAprobacionTest extends TestCase
             ->post(route('admin.cotizaciones.aprobar', $cotizacion), ['descuento' => 90])
             ->assertSessionHas('success');
 
-        $enlace = route('cotizacion.show', [
-            'cotizacion' => $cotizacion->id,
-            'token' => $cotizacion->token,
+        $venta = $cotizacion->fresh()->venta;
+        $this->assertNotNull($venta);
+
+        $enlacePago = route('pedido.pagar.form', [
+            'venta' => $venta->id,
+            'token' => $venta->token_confirmacion,
         ]);
 
-        Mail::assertQueued(CotizacionAprobada::class, function (CotizacionAprobada $mail) use ($cotizacion, $enlace): bool {
+        // Un solo correo: la cotización con el descuento y el botón para pagar.
+        Mail::assertQueued(CotizacionListaParaPagar::class, function (CotizacionListaParaPagar $mail) use ($cotizacion, $enlacePago): bool {
             $cuerpo = $mail->render();
 
             return $mail->hasTo('cliente@example.com')
                 && $mail->cotizacion->id === $cotizacion->id
-                && str_contains($cuerpo, $enlace)
-                && str_contains($cuerpo, 'Tu cotización fue aprobada')
+                && str_contains($cuerpo, $enlacePago)
+                && str_contains($cuerpo, 'Pagar ahora')
+                && str_contains($cuerpo, 'Descuento')
                 && str_contains($cuerpo, '810,00');
         });
+
+        Mail::assertNotQueued(CotizacionAprobada::class);
     }
 
     public function test_no_avisa_si_la_solicitud_no_tiene_correo(): void
@@ -137,36 +155,28 @@ class CotizacionAprobacionTest extends TestCase
         $this->assertSame('Aprobada', $cotizacion->fresh()->estado);
     }
 
-    public function test_avisa_al_cliente_con_el_enlace_de_pago_cuando_pasa_a_pago(): void
+    public function test_una_cotizacion_de_mostrador_solo_envia_la_aprobacion(): void
     {
         Mail::fake();
         $cotizacion = $this->solicitudWeb();
+        $cotizacion->update(['origen' => Cotizacion::ORIGEN_MOSTRADOR]);
 
         $this->actingAs($this->admin)
             ->post(route('admin.cotizaciones.aprobar', $cotizacion), ['descuento' => 90])
             ->assertSessionHas('success');
 
-        $this->actingAs($this->admin)
-            ->post(route('admin.cotizaciones.convertir', $cotizacion))
-            ->assertSessionHas('success');
+        $cotizacion->refresh();
 
-        $venta = $cotizacion->fresh()->venta;
-        $this->assertNotNull($venta);
+        // La de mostrador se cobra en el POS: no se convierte sola a venta web.
+        $this->assertSame('Aprobada', $cotizacion->estado);
+        $this->assertNull($cotizacion->venta);
 
-        $enlacePago = route('pedido.pagar.form', [
-            'venta' => $venta->id,
-            'token' => $venta->token_confirmacion,
-        ]);
-
-        Mail::assertQueued(CotizacionListaParaPagar::class, function (CotizacionListaParaPagar $mail) use ($cotizacion, $enlacePago): bool {
-            $cuerpo = $mail->render();
-
+        Mail::assertQueued(CotizacionAprobada::class, function (CotizacionAprobada $mail) use ($cotizacion): bool {
             return $mail->hasTo('cliente@example.com')
-                && $mail->cotizacion->id === $cotizacion->id
-                && str_contains($cuerpo, $enlacePago)
-                && str_contains($cuerpo, 'Pagar ahora')
-                && str_contains($cuerpo, '810,00');
+                && $mail->cotizacion->id === $cotizacion->id;
         });
+
+        Mail::assertNotQueued(CotizacionListaParaPagar::class);
     }
 
     public function test_no_aprueba_una_cotizacion_vencida(): void
@@ -228,7 +238,7 @@ class CotizacionAprobacionTest extends TestCase
             ->post(route('admin.cotizaciones.aprobar', $cotizacion), ['descuento' => 90])
             ->assertSessionHas('success');
 
-        $this->assertSame('Aprobada', $cotizacion->fresh()->estado);
+        $this->assertSame(90.0, (float) $cotizacion->fresh()->descuento);
     }
 
     public function test_un_usuario_sin_permiso_no_aprueba(): void
@@ -254,10 +264,7 @@ class CotizacionAprobacionTest extends TestCase
             ->post(route('admin.cotizaciones.aprobar', $cotizacion), ['descuento' => 90])
             ->assertSessionHas('success');
 
-        $this->actingAs($this->admin)
-            ->post(route('admin.cotizaciones.convertir', $cotizacion))
-            ->assertRedirect();
-
+        // Aprobar ya deja el pedido listo para pagar: no hace falta convertir.
         $cotizacion->refresh();
         $venta = $cotizacion->venta;
 

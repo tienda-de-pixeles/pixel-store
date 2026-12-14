@@ -11,6 +11,7 @@
      data-url-cliente-store="{{ route('admin.clientes.store') }}"
      data-url-series="{{ route('admin.productos.series', ['producto' => '__producto__']) }}"
      data-url-validar-serie="{{ route('admin.ventas.validar-serie') }}"
+     data-url-qr="{{ route('admin.ventas.qr') }}"
      data-url-buscar-productos="{{ route('admin.ventas.buscar-productos') }}"
      data-url-autorizar-descuento="{{ route('admin.ventas.autorizar-descuento') }}"
      data-url-comprobante="{{ route('admin.ventas.comprobante', ['venta' => '__venta__']) }}">
@@ -394,26 +395,22 @@
                         </div>
 
                         <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
-                            Elegí el método y cobrá el saldo exacto, o cargá los montos a mano.
+                            Cobrá en efectivo o con QR. El cobro con tarjeta todavía no está disponible.
                         </p>
 
-                        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                             <button type="button" x-on:click="nuevoPago.metodo = 'Efectivo'; pagoExacto()"
                                     x-bind:disabled="faltaPago === false"
                                     class="rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40">
                                 Efectivo
                             </button>
-                            <button type="button" x-on:click="nuevoPago.metodo = 'Tarjeta'; pagoExacto()"
-                                    x-bind:disabled="faltaPago === false"
-                                    class="rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40">
+                            <button type="button" disabled title="Cobro con tarjeta no disponible"
+                                    class="rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-center font-label-md text-label-md uppercase tracking-[0.14em] text-outline opacity-60">
                                 Tarjeta
+                                <span class="mt-0.5 block text-[0.65rem] normal-case tracking-normal">No disponible</span>
                             </button>
-                            <button type="button" x-on:click="nuevoPago.metodo = 'Transferencia'; pagoExacto()"
-                                    x-bind:disabled="faltaPago === false"
-                                    class="rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40">
-                                Transferencia
-                            </button>
-                            <button type="button" x-on:click="nuevoPago.metodo = 'QR'; pagoExacto()"
+
+                            <button type="button" x-on:click="cobrarConQr()"
                                     x-bind:disabled="faltaPago === false"
                                     class="rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 font-label-md text-label-md uppercase tracking-[0.14em] text-on-surface-variant transition hover:border-primary-container/40 hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40">
                                 QR
@@ -433,10 +430,8 @@
                                         <select x-model="pago.metodo" aria-label="Método de pago"
                                                 class="w-32 rounded-obsidian border border-outline-variant/30 bg-surface-container-lowest px-2 py-1.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container/25">
                                             <option>Efectivo</option>
-                                            <option>Tarjeta</option>
-                                            <option>Transferencia</option>
                                             <option>QR</option>
-                                            <option>Otro</option>
+                                            <option disabled>Tarjeta (no disponible)</option>
                                         </select>
 
                                         <input type="number" min="0" step="0.01" x-model.number="pago.monto"
@@ -462,10 +457,8 @@
                             <select x-model="nuevoPago.metodo" aria-label="Método sugerido"
                                     class="w-32 rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-2 py-2 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container/25">
                                 <option>Efectivo</option>
-                                <option>Tarjeta</option>
-                                <option>Transferencia</option>
                                 <option>QR</option>
-                                <option>Otro</option>
+                                <option disabled>Tarjeta (no disponible)</option>
                             </select>
 
                             <button type="button" x-on:click="agregarPago()"
@@ -479,6 +472,51 @@
                                 class="mt-2 w-full rounded-obsidian border border-primary-container/40 bg-primary-container/10 px-4 py-2 font-label-md text-label-md text-primary-container transition hover:bg-primary-container/20 disabled:cursor-not-allowed disabled:border-outline-variant/30 disabled:bg-transparent disabled:text-outline">
                             Pago exacto
                         </button>
+
+                        {{-- Cobro QR con la pasarela: el código vale 5 minutos. --}}
+                        <div x-show="qrCobro.abierto" x-cloak
+                             class="mt-3 rounded-obsidian border border-primary-container/40 bg-primary-container/5 p-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <p class="font-label-sm text-label-sm uppercase tracking-[0.14em] text-outline">Cobro QR</p>
+                                    <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                                        Monto <span class="tabular-nums text-on-surface" x-text="money(qrCobro.monto)"></span>
+                                    </p>
+                                </div>
+                                <button type="button" x-on:click="cerrarQrCobro()" aria-label="Cerrar cobro QR"
+                                        class="shrink-0 text-body-md text-on-surface-variant transition hover:text-error">
+                                    ×
+                                </button>
+                            </div>
+
+                            <p x-show="qrCobro.cargando" class="mt-2 font-body-sm text-body-sm text-outline">
+                                Generando el QR…
+                            </p>
+
+                            <p x-show="qrCobro.error" x-cloak class="mt-2 font-body-sm text-body-sm text-error"
+                               x-text="qrCobro.error"></p>
+
+                            <template x-if="qrCobro.imagen">
+                                <img x-bind:src="qrCobro.imagen" alt="Código QR del cobro" width="220" height="220"
+                                     class="mx-auto mt-3 rounded-obsidian-lg border border-outline-variant/30 bg-surface-container-lowest p-2">
+                            </template>
+
+                            <p x-show="! qrCobro.imagen && qrCobro.codigo" x-cloak
+                               class="mt-3 break-all rounded-obsidian border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-center font-label-sm text-label-sm text-on-surface"
+                               x-text="qrCobro.codigo"></p>
+
+                            <p x-show="qrCobro.venceEn" x-cloak class="mt-2 text-center font-body-sm text-body-sm text-on-surface-variant">
+                                Vale hasta las <span class="tabular-nums text-on-surface" x-text="qrCobro.venceEn"></span>
+                            </p>
+
+                            <p x-show="qrCobro.aviso" x-cloak
+                               class="mt-2 rounded-obsidian border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-body-sm text-body-sm text-amber-300"
+                               x-text="qrCobro.aviso"></p>
+
+                            <p class="mt-2 font-body-sm text-body-sm text-outline">
+                                Confirmá la venta cuando el cliente muestre el pago.
+                            </p>
+                        </div>
 
                         <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-outline-variant/15 pt-3 font-body-md text-body-md">
                             <div class="rounded-obsidian bg-surface-container-low/50 px-3 py-2">

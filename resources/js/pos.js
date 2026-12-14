@@ -49,6 +49,10 @@ export default function crearCarrito() {
                 errores: {},
             },
 
+            // Cobro QR del mostrador: checkout real de la pasarela.
+            urlQr: '',
+            qrCobro: { abierto: false, cargando: false, error: null, checkoutId: null, imagen: null, codigo: null, aviso: null, venceEn: null, monto: 0 },
+
             // HU-5.3: buscador de productos del POS.
             urlBuscarProductos: '',
             urlComprobanteBase: '',
@@ -74,6 +78,7 @@ export default function crearCarrito() {
                 this.urlBuscarProductos = this.$el.dataset.urlBuscarProductos || '';
                 this.urlComprobanteBase = this.$el.dataset.urlComprobante || '';
                 this.urlAutorizarDescuento = this.$el.dataset.urlAutorizarDescuento || '';
+                this.urlQr = this.$el.dataset.urlQr || '';
                 this.operacionId = this.operacionActual();
 
                 this.cargar();
@@ -344,6 +349,102 @@ export default function crearCarrito() {
 
             eliminarPago(index) {
                 this.pagos.splice(index, 1);
+            },
+
+            /**
+             * Cobro con QR: registra el saldo como pago QR y pide el código a la
+             * pasarela. El QR vale 5 minutos y la venta se confirma cuando el
+             * cliente muestra el pago.
+             */
+            async cobrarConQr() {
+                const saldo = Number(this.saldoPendiente.toFixed(2));
+
+                if (saldo <= 0) {
+                    return;
+                }
+
+                this.nuevoPago.metodo = 'QR';
+                this.pagoExacto();
+
+                await this.generarQrCobro(saldo);
+            },
+
+            async generarQrCobro(monto) {
+                this.qrCobro = {
+                    abierto: true,
+                    cargando: true,
+                    error: null,
+                    checkoutId: null,
+                    imagen: null,
+                    codigo: null,
+                    aviso: null,
+                    venceEn: null,
+                    monto: monto,
+                };
+
+                if (! this.urlQr) {
+                    this.qrCobro.cargando = false;
+                    this.qrCobro.error = 'El cobro con QR no está configurado.';
+
+                    return;
+                }
+
+                const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+                try {
+                    const respuesta = await fetch(this.urlQr, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                        },
+                        body: JSON.stringify({
+                            monto: monto,
+                            operacion_id: this.operacionId,
+                        }),
+                    });
+
+                    const cuerpo = await respuesta.json().catch(() => ({}));
+
+                    if (! respuesta.ok) {
+                        this.qrCobro.cargando = false;
+                        this.qrCobro.error = cuerpo.message || 'No se pudo generar el QR.';
+
+                        return;
+                    }
+
+                    this.qrCobro.cargando = false;
+                    this.qrCobro.checkoutId = cuerpo.checkout_id || null;
+                    this.qrCobro.imagen = cuerpo.qr?.imagen || null;
+                    this.qrCobro.codigo = cuerpo.qr?.codigo || null;
+                    this.qrCobro.aviso = cuerpo.qr?.aviso || null;
+                    this.qrCobro.venceEn = cuerpo.vence_en || null;
+
+                    // La referencia del pago QR es el checkout: queda en la venta.
+                    const ultimo = this.pagos[this.pagos.length - 1];
+
+                    if (ultimo && ultimo.metodo === 'QR' && cuerpo.checkout_id) {
+                        ultimo.referencia = cuerpo.checkout_id;
+                    }
+                } catch (error) {
+                    this.qrCobro.cargando = false;
+                    this.qrCobro.error = 'No se pudo conectar con el servidor.';
+                }
+            },
+
+            cerrarQrCobro() {
+                this.qrCobro = {
+                    abierto: false,
+                    cargando: false,
+                    error: null,
+                    checkoutId: null,
+                    imagen: null,
+                    codigo: null,
+                    aviso: null,
+                    venceEn: null,
+                    monto: 0,
+                };
             },
 
             async buscarClientes() {
@@ -692,6 +793,7 @@ export default function crearCarrito() {
                         this.silenciarBanner = true;
                         this.items = [];
                         this.pagos = [];
+                        this.cerrarQrCobro();
                         this.descuento = { tipo: '%', valor: 0 };
                         this.autorizacionId = null;
                         this.autorizacionAdmin = null;

@@ -75,7 +75,7 @@ class PurchaseEventTest extends TestCase
             'token' => $venta->token_confirmacion,
         ]))
             ->assertOk()
-            ->assertSee('Pago confirmado. Estamos preparando tu pedido.')
+            ->assertSee('Pago confirmado. Gracias por tu compra: pasá por la tienda a recoger tu pedido.')
             ->assertSee('pixel_store_purchase_', false);
     }
 

@@ -17,7 +17,9 @@ use App\Models\User;
 use App\Models\Venta;
 use App\Services\DevolucionService;
 use App\Services\NumeroSerieService;
+use App\Services\PagosYaService;
 use App\Services\VentaService;
+use App\Support\Pagos\VigenciaQr;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -131,6 +133,50 @@ class VentaController extends Controller
                 'total' => (float) $venta->total,
                 'estado' => $venta->estado,
             ],
+        ], 201);
+    }
+
+    /**
+     * Genera el QR de un cobro del mostrador.
+     *
+     * La venta todavía no existe: el QR se crea por el monto a cobrar y el
+     * cajero confirma la venta cuando el cliente muestra el pago. El QR vale 5
+     * minutos (`pagos.qr_vigencia_minutos`); eso no cambia la reserva del
+     * pedido web, que se cancela a las 12 h.
+     */
+    public function generarQr(Request $request, PagosYaService $pagosYa): JsonResponse
+    {
+        abort_unless($request->user()?->can('crear ventas'), 403);
+
+        $datos = $request->validate([
+            'monto' => ['required', 'numeric', 'min:0.01'],
+            'operacion_id' => ['nullable', 'string', 'max:64'],
+        ], [
+            'monto.required' => 'Indicá el monto a cobrar con QR.',
+            'monto.min' => 'El monto a cobrar debe ser mayor que cero.',
+        ]);
+
+        if (config('pagos.proveedor') !== PagosYaService::PROVEEDOR) {
+            return response()->json([
+                'message' => 'El cobro con QR no está disponible: falta configurar la pasarela.',
+                'code' => 'qr_no_disponible',
+            ], 422);
+        }
+
+        try {
+            $checkout = $pagosYa->crearCheckoutMostrador(
+                (float) $datos['monto'],
+                (string) ($datos['operacion_id'] ?? '')
+            );
+        } catch (DomainException $e) {
+            return $this->respuestaDominio($e, 422);
+        }
+
+        return response()->json([
+            'checkout_id' => $checkout['checkout_id'],
+            'qr' => $checkout['qr'],
+            'vence_en' => VigenciaQr::desde($checkout['expires_at'] ?? null)?->format('H:i'),
+            'sandbox' => config('pagos.pagosya.ambiente') === 'sandbox',
         ], 201);
     }
 

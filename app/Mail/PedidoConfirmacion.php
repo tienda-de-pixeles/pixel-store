@@ -12,8 +12,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Confirmación del pedido web (HU-3.3): incluye los enlaces con token para
- * confirmar o cancelar sin necesidad de cuenta.
+ * Confirmación del pedido web (HU-3.3). El pedido se confirma solo al crearse,
+ * así que el correo invita a pagar y deja el enlace para cancelar.
  */
 class PedidoConfirmacion extends Mailable
 {
@@ -25,7 +25,7 @@ class PedidoConfirmacion extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Pedido #'.$this->numero().' recibido — Pixel Store',
+            subject: 'Pedido #'.$this->numero().' confirmado — Pixel Store',
         );
     }
 
@@ -36,7 +36,7 @@ class PedidoConfirmacion extends Mailable
             with: [
                 'venta' => $this->venta,
                 'numero' => $this->numero(),
-                'urlConfirmar' => route('pedido.confirmar', [
+                'urlPagar' => route('pedido.pagar.form', [
                     'venta' => $this->venta->id,
                     'token' => $this->venta->token_confirmacion,
                 ]),

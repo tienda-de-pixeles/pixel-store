@@ -11,23 +11,23 @@ use Illuminate\Console\Command;
 /**
  * Recordatorio de pedidos web por vencer (T11).
  *
- * `pedidos:expirar` cancela los pendientes a las 24 h. Este comando avisa 6 h
- * antes (a las 18 h de antigüedad) y marca `recordatorio_enviado_en` para no
+ * `pedidos:expirar` cancela los pendientes a las 12 h. Este comando avisa 6 h
+ * antes (a las 6 h de antigüedad) y marca `recordatorio_enviado_en` para no
  * repetir el correo en la siguiente pasada del scheduler.
  */
 class RecordarPedidosWeb extends Command
 {
     protected $signature = 'pedidos:recordar
-                            {--vigencia=24 : Horas que un pedido sigue vigente antes de vencer}
-                            {--aviso=6 : Horas antes del vencimiento en que se avisa}
+                            {--vigencia= : Horas que un pedido sigue vigente antes de vencer (por defecto config pedidos.vigencia_horas)}
+                            {--aviso= : Horas antes del vencimiento en que se avisa (por defecto config pedidos.aviso_horas)}
                             {--dry-run : Muestra qué pedidos se avisarían sin enviar nada}';
 
     protected $description = 'Avisa por correo los pedidos web que están por vencer.';
 
     public function handle(NotificacionPedidoService $notificaciones): int
     {
-        $vigencia = max(1, (int) $this->option('vigencia'));
-        $aviso = max(1, min($vigencia, (int) $this->option('aviso')));
+        $vigencia = max(1, (int) ($this->option('vigencia') ?: config('pedidos.vigencia_horas', 12)));
+        $aviso = max(1, min($vigencia, (int) ($this->option('aviso') ?: config('pedidos.aviso_horas', 6))));
 
         $desde = now()->subHours($vigencia);
         $hasta = now()->subHours($vigencia - $aviso);

@@ -32,6 +32,11 @@ $ambientePagosYa = env('PAGOSYA_AMBIENTE') ?: 'sandbox';
 return [
     'modo' => env('PAGOS_MODO', 'simulado'),
 
+    // Vigencia del QR de pago, en minutos. Es un plazo corto del código, no del
+    // pedido: los pedidos web se cancelan recién a las 12 h
+    // (`pedidos.vigencia_horas`).
+    'qr_vigencia_minutos' => (int) env('PAGOS_QR_VIGENCIA_MINUTOS', 5),
+
     'proveedor' => env('PAGOS_PROVEEDOR'),
 
     // ¿El cobro con tarjeta funciona? Hoy no: sigue en pausa, así que el botón

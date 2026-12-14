@@ -68,7 +68,7 @@ final class StripeService implements PasarelaPago
 
             throw new DomainException(
                 'El pago en línea no está disponible en este momento. '
-                .'Escribinos para coordinar la entrega de tu pedido.'
+                .'Escribinos para coordinar el retiro en tienda de tu pedido.'
             );
         }
 
@@ -104,7 +104,7 @@ final class StripeService implements PasarelaPago
 
             throw new DomainException(
                 'No pudimos iniciar el pago en línea. '
-                .'Probá de nuevo o escribinos para coordinar la entrega.'
+                .'Probá de nuevo o escribinos para coordinar el retiro en tienda.'
             );
         }
 
@@ -137,7 +137,7 @@ final class StripeService implements PasarelaPago
 
             throw new DomainException(
                 'El pago en línea no está disponible en este momento. '
-                .'Escribinos para coordinar la entrega de tu pedido.'
+                .'Escribinos para coordinar el retiro en tienda de tu pedido.'
             );
         }
 
@@ -273,7 +273,7 @@ final class StripeService implements PasarelaPago
         return match (true) {
             $status === 404 => 'La pasarela no reconoce ese checkout: el pago no se inició o ya venció.',
             $status === 429 => 'La pasarela nos pidió esperar unos segundos antes de volver a consultar.',
-            $status === 401 => 'La pasarela rechazó nuestras credenciales. Escribinos para coordinar la entrega.',
+            $status === 401 => 'La pasarela rechazó nuestras credenciales. Escribinos para coordinar el retiro en tienda.',
             default => 'No pudimos consultar el estado del pago. Probá de nuevo en unos minutos.',
         };
     }

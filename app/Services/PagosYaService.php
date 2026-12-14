@@ -9,6 +9,7 @@ use App\Exceptions\DomainException;
 use App\Models\Venta;
 use App\Support\Pagos\EstadoCheckout;
 use App\Support\Pagos\ReferenciaPedido;
+use App\Support\Pagos\VigenciaQr;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -32,12 +33,6 @@ class PagosYaService implements PasarelaPago
 {
     /** Identificador del proveedor tal como se guarda en `pagos` y `pago_eventos`. */
     public const PROVEEDOR = 'pagosya';
-
-    /**
-     * PagosYa admite como máximo 5 minutos de vigencia en producción; el
-     * sandbox acepta más, pero se usa el mismo valor para no divergir.
-     */
-    private const VIGENCIA_MINUTOS = 5;
 
     public function proveedor(): string
     {
@@ -76,16 +71,66 @@ class PagosYaService implements PasarelaPago
      */
     public function crearCheckout(Venta $venta, string $token): array
     {
+        return $this->enviarCheckout($this->cuerpo($venta, $token), $venta->id);
+    }
+
+    /**
+     * Cobro QR del mostrador (POS).
+     *
+     * Todavía no existe la venta, así que no hay pedido web: el `order_id` va
+     * con prefijo propio (`pixel-pos-…`) y el webhook no lo acredita. El cajero
+     * confirma la venta cuando el cliente muestra el pago.
+     *
+     * @return array{
+     *     checkout_url: string,
+     *     checkout_id: string,
+     *     expires_at: ?string,
+     *     qr: array{imagen: ?string, codigo: ?string, aviso: ?string}|null
+     * }
+     *
+     * @throws DomainException si falta la API key o el proveedor no responde
+     */
+    public function crearCheckoutMostrador(float $monto, string $operacion): array
+    {
+        // `order_id` solo admite [A-Za-z0-9._-]: el UUID del POS se limpia.
+        $limpio = substr((string) preg_replace('/[^A-Za-z0-9]/', '', $operacion), 0, 40);
+        $destino = route('admin.ventas.create');
+
+        return $this->enviarCheckout([
+            'amount' => round($monto, 2),
+            'currency' => (string) config('pagos.pagosya.moneda', 'BOB'),
+            'order_id' => 'pixel-pos-'.($limpio !== '' ? $limpio : now()->format('YmdHis')),
+            'success_url' => $destino,
+            'cancel_url' => $destino,
+            'expiration_minutes' => VigenciaQr::minutos(),
+        ], null);
+    }
+
+    /**
+     * POST del checkout a PagosYa y lectura de la respuesta.
+     *
+     * @param  array<string, mixed>  $cuerpo
+     * @return array{
+     *     checkout_url: string,
+     *     checkout_id: string,
+     *     expires_at: ?string,
+     *     qr: array{imagen: ?string, codigo: ?string, aviso: ?string}|null
+     * }
+     *
+     * @throws DomainException
+     */
+    private function enviarCheckout(array $cuerpo, ?int $ventaId): array
+    {
         $apiKey = trim((string) config('pagos.pagosya.api_key'));
 
         if ($apiKey === '') {
             Log::error('PagosYa sin PAGOSYA_API_KEY: no se puede crear el checkout.', [
-                'venta_id' => $venta->id,
+                'venta_id' => $ventaId,
             ]);
 
             throw new DomainException(
                 'El pago en línea no está disponible en este momento. '
-                .'Escribinos para coordinar la entrega de tu pedido.'
+                .'Escribinos para coordinar el retiro en tienda de tu pedido.'
             );
         }
 
@@ -96,10 +141,10 @@ class PagosYaService implements PasarelaPago
                 ->acceptJson()
                 ->asJson()
                 ->timeout(15)
-                ->post($url, $this->cuerpo($venta, $token));
+                ->post($url, $cuerpo);
         } catch (ConnectionException $e) {
             Log::error('PagosYa inaccesible al crear el checkout.', [
-                'venta_id' => $venta->id,
+                'venta_id' => $ventaId,
                 'error' => $e->getMessage(),
             ]);
 
@@ -113,7 +158,7 @@ class PagosYaService implements PasarelaPago
         // que consulte el intento anterior en vez de "fallar" sin explicación.
         if ($respuesta->status() === 409) {
             Log::warning('PagosYa rechazó el checkout por order_id duplicado.', [
-                'venta_id' => $venta->id,
+                'venta_id' => $ventaId,
                 'cuerpo' => $respuesta->json(),
             ]);
 
@@ -131,14 +176,14 @@ class PagosYaService implements PasarelaPago
         // proveedor, no un checkout válido.
         if (! $respuesta->successful() || $checkoutId === '' || ($checkoutUrl === '' && $qr === null)) {
             Log::error('PagosYa no devolvió un checkout utilizable.', [
-                'venta_id' => $venta->id,
+                'venta_id' => $ventaId,
                 'status' => $respuesta->status(),
                 'cuerpo' => $respuesta->json(),
             ]);
 
             throw new DomainException(
                 'No pudimos iniciar el pago en línea. '
-                .'Probá de nuevo o escribinos para coordinar la entrega.'
+                .'Probá de nuevo o escribinos para coordinar el retiro en tienda.'
             );
         }
 
@@ -240,7 +285,7 @@ class PagosYaService implements PasarelaPago
 
             throw new DomainException(
                 'El pago en línea no está disponible en este momento. '
-                .'Escribinos para coordinar la entrega de tu pedido.'
+                .'Escribinos para coordinar el retiro en tienda de tu pedido.'
             );
         }
 
@@ -309,7 +354,7 @@ class PagosYaService implements PasarelaPago
             'cancel_url' => $retornoCancelado,
             // Solo lo documentado por PagosYa: `metadata` no está en el contrato
             // y el endpoint puede rechazar la solicitud por un campo de más.
-            'expiration_minutes' => self::VIGENCIA_MINUTOS,
+            'expiration_minutes' => VigenciaQr::minutos(),
         ];
     }
 
@@ -322,7 +367,7 @@ class PagosYaService implements PasarelaPago
         return match (true) {
             $status === 404 => 'La pasarela no reconoce ese checkout: el pago no se inició o ya venció.',
             $status === 429 => 'La pasarela nos pidió esperar unos segundos antes de volver a consultar.',
-            $status === 401 => 'La pasarela rechazó nuestras credenciales. Escribinos para coordinar la entrega.',
+            $status === 401 => 'La pasarela rechazó nuestras credenciales. Escribinos para coordinar el retiro en tienda.',
             default => 'No pudimos consultar el estado del pago. Probá de nuevo en unos minutos.',
         };
     }

@@ -171,7 +171,7 @@ class PagoCheckoutTest extends TestCase
         $this->post($this->urlPagar($venta))
             ->assertOk()
             ->assertSee($imagen, false)
-            ->assertSee('Ya pagué, consultar estado')
+            ->assertSee('Ya pagué')
             ->assertDontSee('No pudimos iniciar el pago');
 
         $this->assertDatabaseHas('pagos', [

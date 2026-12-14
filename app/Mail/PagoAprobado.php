@@ -16,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
 use Throwable;
 
 /**
- * Aviso al comprador de que su pago quedó acreditado (T43).
+ * Correo de «Gracias por tu compra»: avisa que el pago quedó acreditado (T43).
  *
  * Lleva adjunto el comprobante del pedido: el correo llega desde cualquier
  * camino de cobro (webhook, panel, comprobante aprobado o modo simulado),
@@ -35,7 +35,7 @@ class PagoAprobado extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Pago confirmado — pedido #'.$this->numero().' · Pixel Store',
+            subject: '¡Gracias por tu compra! Pedido #'.$this->numero().' · Pixel Store',
         );
     }
 

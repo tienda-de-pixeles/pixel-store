@@ -62,7 +62,7 @@
 
         <a href="{{ route('pedido.pago.retorno', ['venta' => $venta->id, 'token' => $token]) }}"
            class="mt-6 inline-flex items-center rounded-obsidian-lg bg-primary-container px-4 py-2.5 font-body-md text-body-md font-medium text-on-primary-container transition hover:bg-primary-container/90 focus-visible:ring-2 focus-visible:ring-primary-container/60">
-            Ya pagué, consultar estado
+            Ya pagué
         </a>
     </div>
 

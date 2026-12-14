@@ -13,12 +13,12 @@ use App\Services\StripeService;
 use App\Services\VentaService;
 use App\Support\Pagos\EntornoPagos;
 use App\Support\Pagos\EstadoCheckout;
+use App\Support\Pagos\VigenciaQr;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
-use Throwable;
 
 /**
  * Pago en línea del pedido web (HU-3.4) y vuelta del checkout (T04).
@@ -84,16 +84,16 @@ class PagoPedidoController extends Controller
         return view('catalogo.pedido-estado', [
             'venta' => $cobrado->fresh(['detalles.producto', 'cliente']),
             'accion' => 'confirmado',
-            'mensaje' => 'Pago aprobado en modo simulación. Te contactamos para coordinar la entrega.',
+            'mensaje' => 'Pago aprobado en modo simulación. Gracias por tu compra: pasá por la tienda a recoger tu pedido.',
         ]);
     }
 
     /**
      * Vuelta satisfactoria del checkout (`success_url`).
      */
-    public function retorno(Venta $venta, string $token, PasarelaPago $pasarela): View
+    public function retorno(Venta $venta, string $token, PasarelaPago $pasarela, VentaService $ventas): View
     {
-        return $this->volverDelCheckout($venta, $token, $pasarela, cancelado: false);
+        return $this->volverDelCheckout($venta, $token, $pasarela, $ventas, cancelado: false);
     }
 
     /**
@@ -102,9 +102,9 @@ class PagoPedidoController extends Controller
      * También consulta el estado: el comprador puede haber pagado y después
      * tocar "volver", así que el mensaje no se decide por la URL de vuelta.
      */
-    public function cancelado(Venta $venta, string $token, PasarelaPago $pasarela): View
+    public function cancelado(Venta $venta, string $token, PasarelaPago $pasarela, VentaService $ventas): View
     {
-        return $this->volverDelCheckout($venta, $token, $pasarela, cancelado: true);
+        return $this->volverDelCheckout($venta, $token, $pasarela, $ventas, cancelado: true);
     }
 
     /**
@@ -208,6 +208,12 @@ class PagoPedidoController extends Controller
             return null;
         }
 
+        // El QR vale 5 minutos: un checkout vencido no se reutiliza, se emite
+        // uno nuevo. El pedido sigue reservado hasta las 12 h.
+        if ($pago->expira_en !== null && $pago->expira_en->isPast()) {
+            return null;
+        }
+
         return $pago;
     }
 
@@ -298,30 +304,12 @@ class PagoPedidoController extends Controller
     }
 
     /**
-     * Convierte el `expires_at` del proveedor en fecha local. Un valor raro no
-     * rompe el cobro: solo deja el pago sin vencimiento visible.
-     *
-     * El proveedor manda ISO 8601 en UTC y la columna guarda hora local sin
-     * zona: sin la conversión, el vencimiento que ve el comprador se corre.
+     * Vencimiento del QR: hora local y con tope de 5 minutos, aunque el
+     * proveedor informe uno más largo. {@see VigenciaQr}
      */
     private function fechaDeVencimiento(mixed $valor): ?Carbon
     {
-        $texto = trim((string) $valor);
-
-        if ($texto === '') {
-            return null;
-        }
-
-        try {
-            return Carbon::parse($texto)->setTimezone((string) config('app.timezone'));
-        } catch (Throwable $e) {
-            Log::warning('PagosYa devolvió un expires_at ilegible.', [
-                'expires_at' => $texto,
-                'error' => $e->getMessage(),
-            ]);
-
-            return null;
-        }
+        return VigenciaQr::desde($valor);
     }
 
     /**
@@ -332,6 +320,7 @@ class PagoPedidoController extends Controller
         Venta $venta,
         string $token,
         PasarelaPago $pasarela,
+        VentaService $ventas,
         bool $cancelado
     ): View {
         $this->validar($venta, $token);
@@ -357,6 +346,12 @@ class PagoPedidoController extends Controller
             );
         }
 
+        // Demostración: el sandbox no cobra ni manda callbacks, así que el botón
+        // «Ya pagué» es lo que acredita el pedido.
+        if ($this->confirmaPagoDePrueba($pasarela)) {
+            return $this->confirmarPagoDePrueba($venta, $pasarela, $referencia, $ventas);
+        }
+
         try {
             $estado = $pasarela->consultarEstado($referencia);
         } catch (DomainException $e) {
@@ -380,10 +375,58 @@ class PagoPedidoController extends Controller
         return $this->mensajeSegunEstado($venta, $estado, $token, $cancelado);
     }
 
+    /**
+     * ¿El botón «Ya pagué» debe acreditar el pedido sin banco?
+     *
+     * Solo con el sandbox de PagosYa, que no cobra ni envía callbacks, y solo
+     * fuera de producción: ahí el pago acredita únicamente con el webhook
+     * firmado, porque un botón que da por cobrado el pedido cobraría de mentira.
+     */
+    private function confirmaPagoDePrueba(PasarelaPago $pasarela): bool
+    {
+        return $this->esSandboxDePrueba($pasarela) && ! app()->environment('production');
+    }
+
+    /**
+     * Acredita el pedido de prueba con el mismo cobro que usa el mostrador y el
+     * webhook: deja el `Pago` completado, el ingreso y manda el correo de
+     * agradecimiento. El método sale del pago abierto (QR), no del proveedor.
+     */
+    private function confirmarPagoDePrueba(
+        Venta $venta,
+        PasarelaPago $pasarela,
+        string $referencia,
+        VentaService $ventas
+    ): View {
+        if ($venta->estado !== 'Pendiente') {
+            $pagado = $venta->estado === 'Pagado';
+
+            return $this->vistaEstado(
+                $venta,
+                $pagado ? 'confirmado' : 'cancelado',
+                $pagado
+                    ? 'Pago confirmado. Gracias por tu compra: pasá por la tienda a recoger tu pedido.'
+                    : "Tu pedido figura como {$venta->estado}. Si tenés dudas, escribinos con el número de pedido."
+            );
+        }
+
+        try {
+            $cobrado = $ventas->pagarPedidoWeb($venta, $venta->user_id, $pasarela->metodo(), $referencia);
+        } catch (DomainException $e) {
+            return $this->vistaEstado($venta, 'sin_cambios', $e->getUserMessage());
+        }
+
+        return $this->vistaEstado(
+            $cobrado,
+            'confirmado',
+            'Pago de prueba confirmado. Gracias por tu compra: pasá por la tienda a recoger tu pedido.'
+        );
+    }
+
     private function mensajeSegunEstado(Venta $venta, EstadoCheckout $estado, string $token, bool $cancelado): View
     {
         if ($venta->estado === 'Pagado') {
-            return $this->vistaEstado($venta, 'confirmado', 'Pago confirmado. Estamos preparando tu pedido.');
+            return $this->vistaEstado($venta, 'confirmado', 'Pago confirmado. Gracias por tu compra: pasá por la tienda a recoger tu pedido.');
         }
 
         if ($venta->estado !== 'Pendiente') {

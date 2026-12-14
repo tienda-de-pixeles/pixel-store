@@ -20,14 +20,15 @@ use Throwable;
 class ExpirarPedidosWeb extends Command
 {
     protected $signature = 'pedidos:expirar
-                            {--horas=24 : Antigüedad mínima del pedido, en horas}
+                            {--horas= : Antigüedad mínima del pedido, en horas (por defecto config pedidos.vigencia_horas)}
                             {--dry-run : Muestra qué pedidos se cancelarían sin tocar nada}';
 
     protected $description = 'Cancela pedidos web Pendientes vencidos y reingresa su stock.';
 
     public function handle(VentaService $ventas): int
     {
-        $horas = max(1, (int) $this->option('horas'));
+        $horas = (int) ($this->option('horas') ?: config('pedidos.vigencia_horas', 12));
+        $horas = max(1, $horas);
         $limite = now()->subHours($horas);
 
         $vencidos = Venta::query()

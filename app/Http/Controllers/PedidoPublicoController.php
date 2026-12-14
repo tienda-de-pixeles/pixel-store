@@ -26,7 +26,7 @@ class PedidoPublicoController extends Controller
         return view('catalogo.pedido-estado', [
             'venta' => $venta->fresh(['detalles.producto', 'cliente']),
             'accion' => 'confirmado',
-            'mensaje' => 'Confirmaste tu pedido. Te contactamos para coordinar la entrega.',
+            'mensaje' => 'Tu pedido está confirmado. Pagalo en línea y pasá por la tienda a recogerlo.',
         ]);
     }
 

@@ -42,8 +42,8 @@ class PedidoPorExpirar extends Mailable
                 'venta' => $this->venta,
                 'numero' => $this->numero(),
                 'horas' => $this->horas,
-                'urlConfirmar' => is_string($token) && $token !== ''
-                    ? route('pedido.confirmar', ['venta' => $this->venta->id, 'token' => $token])
+                'urlPagar' => is_string($token) && $token !== ''
+                    ? route('pedido.pagar.form', ['venta' => $this->venta->id, 'token' => $token])
                     : null,
                 'urlCancelar' => is_string($token) && $token !== ''
                     ? route('pedido.cancelar', ['venta' => $this->venta->id, 'token' => $token])

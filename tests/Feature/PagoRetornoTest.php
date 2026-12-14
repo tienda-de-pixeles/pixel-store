@@ -31,7 +31,8 @@ class PagoRetornoTest extends TestCase
         config([
             'pagos.modo' => 'produccion',
             'pagos.proveedor' => 'pagosya',
-            'pagos.pagosya.ambiente' => 'sandbox',
+            // El retorno con QR real consulta el estado: el sandbox no lo hace.
+            'pagos.pagosya.ambiente' => 'produccion',
             'pagos.pagosya.api_key' => 'sk_test_prueba',
             'pagos.pagosya.moneda' => 'BOB',
             'pagos.pagosya.urls.estado' => self::URL_ESTADO,
@@ -65,7 +66,7 @@ class PagoRetornoTest extends TestCase
         $this->get($this->urlRetorno($venta))
             ->assertOk()
             ->assertSee('El banco confirmó tu pago')
-            ->assertDontSee('Pago confirmado. Estamos preparando');
+            ->assertDontSee('Pago confirmado. Gracias por tu compra');
 
         // Solo el webhook firmado acredita: el pedido y el pago siguen igual.
         $this->assertSame('Pendiente', $venta->fresh()->estado);
@@ -81,7 +82,7 @@ class PagoRetornoTest extends TestCase
 
         $this->get($this->urlRetorno($venta))
             ->assertOk()
-            ->assertSee('Pago confirmado. Estamos preparando tu pedido.');
+            ->assertSee('Pago confirmado. Gracias por tu compra: pasá por la tienda a recoger tu pedido.');
     }
 
     public function test_un_checkout_vencido_ofrece_reintentar_el_pago(): void
@@ -145,22 +146,47 @@ class PagoRetornoTest extends TestCase
         $this->assertSame('Pendiente', $venta->fresh()->estado);
     }
 
-    public function test_en_sandbox_el_retorno_avisa_que_es_un_pago_de_prueba(): void
+    public function test_en_sandbox_el_boton_ya_pague_confirma_el_pago_de_prueba(): void
     {
+        config(['pagos.pagosya.ambiente' => 'sandbox']);
+
         $venta = $this->crearPedido();
         $this->registrarCheckout($venta, 'chk_sandbox');
-        // Es lo que responde el sandbox real: rechaza la consulta con 401.
+        // El sandbox rechaza la consulta con 401: el botón no la necesita.
         Http::fake([
             self::URL_ESTADO.'*' => Http::response(['error' => 'Unauthorized'], 401),
         ]);
 
         $this->get($this->urlRetorno($venta))
             ->assertOk()
-            ->assertSee('Este es un pago de prueba')
-            ->assertSee('el sandbox de la pasarela no confirma cobros')
-            ->assertDontSee('La pasarela rechazó nuestras credenciales');
+            ->assertSee('Pago de prueba confirmado')
+            ->assertSee('pasá por la tienda a recoger tu pedido');
 
-        // El retorno no acredita: el pedido sigue igual.
+        // La demostración acredita igual que el webhook: pedido, pago e ingreso.
+        $this->assertSame('Pagado', $venta->fresh()->estado);
+        $this->assertSame('Completado', $venta->fresh()->pagos()->firstOrFail()->estado);
+        $this->assertDatabaseHas('ingresos', ['venta_id' => $venta->id]);
+
+        // No se consulta al proveedor: el sandbox no informa estados.
+        Http::assertNothingSent();
+    }
+
+    public function test_en_produccion_el_retorno_con_sandbox_no_acredita(): void
+    {
+        // Con el entorno de la app en producción el botón no cobra por su cuenta.
+        $this->app['env'] = 'production';
+        config(['pagos.pagosya.ambiente' => 'sandbox']);
+
+        $venta = $this->crearPedido();
+        $this->registrarCheckout($venta, 'chk_prod');
+        Http::fake([
+            self::URL_ESTADO.'*' => Http::response(['error' => 'Unauthorized'], 401),
+        ]);
+
+        $this->get($this->urlRetorno($venta))
+            ->assertOk()
+            ->assertDontSee('Pago de prueba confirmado');
+
         $this->assertSame('Pendiente', $venta->fresh()->estado);
     }
 

@@ -16,18 +16,21 @@
             <td style="padding:8px 24px 8px;font-size:14px;line-height:1.6;color:#cbd5e1;">
                 <p style="margin:0 0 12px;">Hola {{ $venta->cliente?->nombre ?? 'gracias por tu compra' }},</p>
                 <p style="margin:0 0 12px;">
-                    Todavía no confirmaste el pedido
+                    Todavía no pagaste el pedido
                     por <strong style="color:#f8fafc;">{{ \App\Support\Dinero::formatear((float) $venta->total) }}</strong>.
-                    Si no lo confirmás, cancelamos la reserva del stock.
+                    Si no lo pagás, cancelamos la reserva del stock.
+                </p>
+                <p style="margin:0 0 12px;">
+                    No hacemos envíos a domicilio: al pagar, pasá por la tienda a recoger tu pedido.
                 </p>
             </td>
         </tr>
-        @if ($urlConfirmar)
+        @if ($urlPagar)
             <tr>
                 <td style="padding:0 24px 8px;">
-                    <a href="{{ $urlConfirmar }}"
+                    <a href="{{ $urlPagar }}"
                        style="display:inline-block;padding:12px 20px;border-radius:8px;background:#2563eb;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;">
-                        Confirmar pedido
+                        Pagar pedido
                     </a>
                 </td>
             </tr>

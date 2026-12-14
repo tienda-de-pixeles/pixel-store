@@ -148,7 +148,7 @@ class PedidoNotificacionesTest extends TestCase
     public function test_el_recordatorio_sale_una_sola_vez(): void
     {
         $venta = $this->pedido();
-        $venta->forceFill(['created_at' => now()->subHours(19)])->save();
+        $venta->forceFill(['created_at' => now()->subHours(8)])->save();
 
         $this->artisan('pedidos:recordar')->assertSuccessful();
 

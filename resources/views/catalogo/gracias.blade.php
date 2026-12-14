@@ -31,7 +31,8 @@
 
         <p class="mx-auto mt-2 max-w-lg font-body-sm text-body-sm text-on-surface-variant">
             Reservamos el stock y dejamos el pedido en estado Pendiente.
-            Completá el pago en línea y te contactamos
+            No hacemos envíos a domicilio: completá el pago en línea y pasá por la tienda
+            a recoger tu pedido. Te avisamos
             @if ($venta->cliente?->telefono)
                 al {{ $venta->cliente->telefono }}
             @endif

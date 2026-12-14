@@ -392,7 +392,10 @@ class VentaService
                     'descuento_porcentaje' => 0,
                     'estado' => 'Pendiente',
                     'origen' => 'web',
-                    // 48 caracteres: única credencial del correo de confirmación.
+                    // El pedido web se confirma automáticamente al crearse: el
+                    // comprador no tiene que hacer un paso extra para poder pagar.
+                    'confirmado_en' => now(),
+                    // 48 caracteres: única credencial del correo y del pago.
                     'token_confirmacion' => bin2hex(random_bytes(24)),
                     // HU-S3-07: atribución del pedido web.
                     'utm_source' => $utm['utm_source'] ?? null,

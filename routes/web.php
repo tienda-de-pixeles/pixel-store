@@ -194,6 +194,10 @@ Route::middleware(['auth', 'verified', 'user.active'])->group(function () {
             Route::post('ventas', [VentaController::class, 'store'])
                 ->name('ventas.store');
 
+            // Cobro QR del mostrador: crea el checkout de la pasarela.
+            Route::post('ventas/qr', [VentaController::class, 'generarQr'])
+                ->name('ventas.qr');
+
             // 5.4.2: el POS revalida stock antes de confirmar.
             Route::post('ventas/validar-stock', ValidarStockController::class)
                 ->name('ventas.validar-stock');

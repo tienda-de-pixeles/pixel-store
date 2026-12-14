@@ -37,7 +37,8 @@ class PagoProveedorTest extends TestCase
         config([
             'pagos.modo' => 'produccion',
             'pagos.proveedor' => 'pagosya',
-            'pagos.pagosya.ambiente' => 'sandbox',
+            // El retorno consulta el estado: el sandbox no informa estados.
+            'pagos.pagosya.ambiente' => 'produccion',
             'pagos.pagosya.api_key' => 'sk_test_prueba',
             'pagos.pagosya.moneda' => 'BOB',
             'pagos.pagosya.webhook_secret' => self::SECRETO,
@@ -48,6 +49,8 @@ class PagoProveedorTest extends TestCase
 
     public function test_el_checkout_guarda_el_proveedor_y_la_referencia_externa(): void
     {
+        config(['pagos.pagosya.ambiente' => 'sandbox']);
+
         Http::fake([
             self::URL_SANDBOX => Http::response([
                 'checkout_id' => 'chk_1',

@@ -59,7 +59,7 @@ class PedidoConfirmacionTest extends TestCase
 
         $html = (new PedidoConfirmacion($venta))->render();
 
-        $this->assertStringContainsString('Confirmar pedido', $html);
+        $this->assertStringContainsString('Pagar pedido', $html);
         $this->assertStringContainsString($venta->token_confirmacion, $html);
     }
 

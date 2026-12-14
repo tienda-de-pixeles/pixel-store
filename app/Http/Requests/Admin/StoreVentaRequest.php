@@ -32,7 +32,9 @@ class StoreVentaRequest extends FormRequest
 
             'pagos' => ['required', 'array', 'min:1'],
             'pagos.*.monto' => ['required', 'numeric', 'min:0.01'],
-            'pagos.*.metodo' => ['required', 'in:Efectivo,Tarjeta,Transferencia,QR,Otro'],
+            // Solo los métodos que el POS cobra hoy. La tarjeta queda aceptada
+            // para cuando se habilite el cobro con terminal.
+            'pagos.*.metodo' => ['required', 'in:Efectivo,Tarjeta,QR'],
             'pagos.*.referencia' => ['nullable', 'string', 'max:100'],
 
             'meta' => ['sometimes', 'array'],
@@ -106,7 +108,7 @@ class StoreVentaRequest extends FormRequest
             'pagos.*.monto.required' => 'Cada pago necesita un monto.',
             'pagos.*.monto.min' => 'El monto de cada pago debe ser mayor que cero.',
             'pagos.*.metodo.required' => 'Cada pago necesita un método.',
-            'pagos.*.metodo.in' => 'El método debe ser Efectivo, Tarjeta, Transferencia, QR u Otro.',
+            'pagos.*.metodo.in' => 'El método debe ser Efectivo, Tarjeta o QR.',
             'descuento_porcentaje.numeric' => 'El descuento debe ser un número.',
             'descuento_porcentaje.min' => 'El descuento no puede ser negativo.',
             'descuento_porcentaje.max' => 'El descuento no puede superar el 100 %.',

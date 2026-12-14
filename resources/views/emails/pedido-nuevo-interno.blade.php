@@ -19,7 +19,7 @@
                     hizo un pedido por <strong style="color:#f8fafc;">{{ \App\Support\Dinero::formatear((float) $venta->total) }}</strong>.
                 </p>
                 <p style="margin:0 0 6px;">Contacto: {{ $venta->cliente?->telefono ?: 'sin teléfono' }} · {{ $venta->cliente?->email ?: 'sin correo' }}</p>
-                <p style="margin:0 0 20px;">Entrega: {{ $venta->cliente?->direccion ?: 'sin dirección cargada' }}</p>
+                <p style="margin:0 0 20px;">Retiro en tienda (no hay envío a domicilio).</p>
             </td>
         </tr>
         <tr>

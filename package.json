@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "taskless": "node taskless-check.mjs"
+        "taskless": "node taskless-check.mjs",
+        "camelrun:check": "node scripts/camelrun-managed-agent.mjs"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.11",
@@ -14,9 +15,11 @@
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^3.2.1",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.3.8"
+        "vite": "^8.3.8",
+        "xlsx": "^0.18.5"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "1.20.0",
         "alpinejs": "^3.17.4"
     }
 }
